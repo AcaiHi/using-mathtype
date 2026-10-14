@@ -1,0 +1,23 @@
+# Binaries and build outputs
+bin/
+dist/
+*.exe
+*.dll
+*.so
+*.dylib
+*.out
+*.test
+coverage.out
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Generated Office / temporary files
+*.docx
+*.doc
+*.mtef
+.DS_Store
+Thumbs.db
