@@ -8,7 +8,7 @@
   文件只是容器：使用者開啟後複製公式，貼到任何 Office 文件，貼上後仍是 MathType 物件。
 依賴：Windows、MathType 7、Word、64 位元 Python、comtypes。
 """
-import ctypes, re, sys
+import csv, ctypes, re, subprocess, sys, time
 from ctypes import c_short, c_int, c_void_p, c_wchar_p, c_char_p, POINTER, byref, create_string_buffer
 from pathlib import Path
 
@@ -148,6 +148,22 @@ def parse_args(a):
     return out, texs, opts.get("font"), size, opts.get("prefs")
 
 
+def _winword_pids():
+    """回傳目前系統中所有 WINWORD.EXE 的 PID 集合。"""
+    try:
+        out = subprocess.check_output(
+            ["tasklist", "/FI", "IMAGENAME eq WINWORD.EXE", "/FO", "CSV", "/NH"],
+            text=True, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        pids = set()
+        for row in csv.reader(out.splitlines()):
+            if len(row) >= 2 and row[0].lower() == "winword.exe" and row[1].isdigit():
+                pids.add(int(row[1]))
+        return pids
+    except Exception:
+        return set()
+
+
 def build(out, texs, font=None, size=None, eqp=None, quiet=False):
     """產生容器文件；回傳失敗的條數。"""
     try:
@@ -157,10 +173,13 @@ def build(out, texs, font=None, size=None, eqp=None, quiet=False):
     dll = load_dll()
     if dll.MTAPIConnect(1, 30) != 0: sys.exit("無法連線到 MathType")
     wd = doc = None
+    new_pids = set()
     failed = 0
     try:
         prefs = edit_prefs(get_prefs(dll, eqp), font, size)
+        pids_before = _winword_pids()
         wd = comtypes.client.CreateObject("Word.Application", dynamic=True)
+        new_pids = _winword_pids() - pids_before
         wd.DisplayAlerts = 0
         doc = wd.Documents.Add()
         for i, tex in enumerate(texs, 1):
@@ -177,9 +196,22 @@ def build(out, texs, font=None, size=None, eqp=None, quiet=False):
         out.parent.mkdir(parents=True, exist_ok=True)
         doc.SaveAs2(str(out), WD_FORMAT[out.suffix.lower()])
     finally:
-        if doc is not None: doc.Close(0)
-        if wd is not None: wd.Quit(0)
-        dll.MTAPIDisconnect()
+        if doc is not None:
+            try: doc.Close(0)
+            except Exception: pass
+        if wd is not None:
+            try: wd.Quit(0)
+            except Exception: pass
+        try: dll.MTAPIDisconnect()
+        except Exception: pass
+        if new_pids:
+            time.sleep(1.0)
+            for pid in (new_pids & _winword_pids()):
+                subprocess.run(
+                    ["taskkill", "/F", "/PID", str(pid)],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
     if not quiet: print(f"-> {out}（{len(texs) - failed}/{len(texs)} 條成功）")
     return failed
 
