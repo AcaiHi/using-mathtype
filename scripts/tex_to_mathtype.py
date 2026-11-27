@@ -14,11 +14,21 @@ from pathlib import Path
 
 MT_DIR = Path(r"C:\Program Files (x86)\MathType")
 MT_DLL = MT_DIR / "System" / ("64" if ctypes.sizeof(c_void_p) == 8 else "32") / "MT6.dll"
-MTLANG_TEX, MTLANG_MATHML = 1, 2   # MTSetEqnFromLangStr 的語言：1 TeX、2 MathML、3 MTEF
+MTLANG_TEX, MTLANG_MATHML, MTLANG_MTEF = 1, 2, 3   # MTSetEqnFromLangStr/Bytes 的語言：1 TeX、2 MathML、3 MTEF
 MTPRF_NEXT_EQN = 1         # MTSetMTPrefs：只套用在下一個新物件，不改使用者預設
 MTDIM_WIDTH, MTDIM_HEIGHT, MTDIM_BASELINE = 1, 2, 3   # MTGetLastDimension，單位 1/32 pt；基線是距物件底邊的距離
 WD_FORMAT = {".docx": 16, ".doc": 0}
 SPACE_EM = {0xA0: .25, 0x2002: .5, 0x2003: 1, 0x2004: .333, 0x2005: .25, 0x2006: .167, 0x2009: .2, 0x200A: .1}
+AM_BYTES = b"\x02\x00\x97\x00\xef"  # MTEF v5 CHAR: opts=0, typeface=0x97(fnMARKER), mtcode=0xEF00(Alignment Mark)
+ALIGN_ENVS = frozenset({"aligned", "align", "align*", "split"})
+GATHER_ENVS = frozenset({"gathered", "gather", "gather*"})
+ALL_PILE_ENVS = ALIGN_ENVS | GATHER_ENVS
+_SENTINEL_POOL = (
+    (r"\clubsuit", 0x2663),
+    (r"\spadesuit", 0x2660),
+    (r"\diamondsuit", 0x2666),
+    (r"\heartsuit", 0x2665),
+)
 
 
 def load_dll():
@@ -26,7 +36,9 @@ def load_dll():
     d = ctypes.WinDLL(str(MT_DLL))
     for name, args in [("MTAPIConnect", [c_short, c_int]),
                        ("MTSetEqnFromLangStr", [c_void_p, c_short, c_wchar_p, c_int]),
+                       ("MTSetEqnFromLangBytes", [c_void_p, c_short, c_char_p, c_int]),
                        ("MTGetLangStrFromEqn", [c_void_p, c_short, c_char_p, POINTER(c_int)]),
+                       ("MTGetLangBytesFromEqn", [c_void_p, c_short, c_char_p, POINTER(c_int)]),
                        ("MTCloseOleObject", [c_int, c_void_p]),
                        ("MTSetMTPrefs", [c_short, c_char_p, c_short]),
                        ("MTGetPrefsMTDefault", [c_char_p, c_short]),
@@ -111,17 +123,444 @@ def tex_with_cjk_to_mathml(dll, rng, tex):
     return mml
 
 
+def _parse_env_cmd(s, i, cmd):
+    """若 s[i:] 為 \\begin{name} 或 \\end{name}，回傳 (name, 結束索引)；否則回傳 (None, i)。"""
+    prefix = "\\" + cmd + "{"
+    if not s.startswith(prefix, i):
+        return None, i
+    end = s.find("}", i + len(prefix))
+    if end < 0:
+        return None, i
+    return s[i + len(prefix):end].strip(), end + 1
+
+
+def _find_matching_end(s, start, env):
+    """從 \\begin{env} 之後的位置 start 尋找配對的 \\end{env}，回傳 (body_end, after_end)。"""
+    stack = [env]
+    i, n = start, len(s)
+    while i < n:
+        if s[i] == "\\":
+            if s.startswith("\\\\", i):
+                i += 2
+                continue
+            bname, bi = _parse_env_cmd(s, i, "begin")
+            if bname is not None:
+                stack.append(bname)
+                i = bi
+                continue
+            ename, ei = _parse_env_cmd(s, i, "end")
+            if ename is not None:
+                if stack[-1] != ename:
+                    raise ValueError(f"環境 \\begin{{{stack[-1]}}} 與 \\end{{{ename}}} 不配對")
+                stack.pop()
+                if not stack:
+                    return i, ei
+                i = ei
+                continue
+            if i + 1 < n and not s[i + 1].isalpha():
+                i += 2
+                continue
+        i += 1
+    raise ValueError(f"未閉合的 \\begin{{{env}}}")
+
+
+def _split_pile_rows(body):
+    """在括號深度 0 且環境深度 0 處依 \\\\ 切分列，並保留群組內的 \\\\。"""
+    rows = []
+    start = i = 0
+    brace = env = 0
+    n = len(body)
+    while i < n:
+        c = body[i]
+        if c == "\\":
+            if body.startswith("\\\\", i):
+                if brace == 0 and env == 0:
+                    rows.append(body[start:i])
+                    i += 2
+                    while i < n and body[i] in " \t\r\n":
+                        i += 1
+                    if i < n and body[i] == "*":
+                        i += 1
+                        while i < n and body[i] in " \t\r\n":
+                            i += 1
+                    if i < n and body[i] == "[":
+                        end_b = body.find("]", i + 1)
+                        if end_b >= 0:
+                            i = end_b + 1
+                    start = i
+                    continue
+                i += 2
+                continue
+            bname, bi = _parse_env_cmd(body, i, "begin")
+            if bname is not None:
+                env += 1
+                i = bi
+                continue
+            ename, ei = _parse_env_cmd(body, i, "end")
+            if ename is not None:
+                env = max(0, env - 1)
+                i = ei
+                continue
+            if i + 1 < n and not body[i + 1].isalpha():
+                i += 2
+                continue
+        elif c == "{":
+            brace += 1
+        elif c == "}":
+            brace = max(0, brace - 1)
+        i += 1
+    rows.append(body[start:])
+    rows = [r.strip() for r in rows]
+    if len(rows) > 1 and rows[-1] == "":
+        rows.pop()
+    return rows
+
+
+def _find_top_amps(row):
+    """找出列內在括號深度 0 且環境深度 0 處未跳脫的 & 索引清單。"""
+    amps = []
+    i = brace = env = 0
+    n = len(row)
+    while i < n:
+        c = row[i]
+        if c == "\\":
+            if row.startswith("\\\\", i):
+                i += 2
+                continue
+            bname, bi = _parse_env_cmd(row, i, "begin")
+            if bname is not None:
+                env += 1
+                i = bi
+                continue
+            ename, ei = _parse_env_cmd(row, i, "end")
+            if ename is not None:
+                env = max(0, env - 1)
+                i = ei
+                continue
+            if i + 1 < n and not row[i + 1].isalpha():
+                i += 2
+                continue
+        elif c == "{":
+            brace += 1
+        elif c == "}":
+            brace = max(0, brace - 1)
+        elif c == "&" and brace == 0 and env == 0:
+            amps.append(i)
+        i += 1
+    return amps
+
+
+def rewrite_pile_envs(tex):
+    """把 aligned/align/align*/split/gathered/gather/gather* 改寫成 \\begin{array}{l} 加上哨兵符號，
+    回傳 (改寫後 TeX, {sentinel_mtcode: role})；無目標環境時原樣回傳且角色表為空。
+    """
+    if not any(f"\\begin{{{e}}}" in tex for e in ALL_PILE_ENVS):
+        return tex, {}
+    avail = [(cmd, code) for cmd, code in _SENTINEL_POOL if cmd not in tex]
+    role_cmds = {}
+    sentinel_roles = {}
+
+    def get_cmd(role):
+        if role not in role_cmds:
+            if not avail:
+                raise RuntimeError("公式同時出現過多特殊符號，無法保留 MTEF 哨兵")
+            cmd, code = avail.pop(0)
+            role_cmds[role] = cmd
+            sentinel_roles[code] = role
+        return role_cmds[role]
+
+    def rewrite(s):
+        out = []
+        i = 0
+        n = len(s)
+        while i < n:
+            if s[i] == "\\":
+                if s.startswith("\\\\", i):
+                    out.append("\\\\")
+                    i += 2
+                    continue
+                bname, bi = _parse_env_cmd(s, i, "begin")
+                if bname in ALL_PILE_ENVS:
+                    body_end, after_end = _find_matching_end(s, bi, bname)
+                    body = s[bi:body_end]
+                    if bname in ("aligned", "gathered"):
+                        m_opt = re.match(r"^\s*\[[tbc]\]", body)
+                        if m_opt:
+                            body = body[m_opt.end():]
+                    inner = rewrite(body)
+                    rows = _split_pile_rows(inner)
+                    if bname in GATHER_ENVS:
+                        for r in rows:
+                            if _find_top_amps(r):
+                                raise ValueError(f"{bname} 不支援對齊記號（&），請改用 aligned/align")
+                        if rows:
+                            rows[0] = (get_cmd("center") + " " + rows[0]).strip()
+                    else:
+                        row_amps = [_find_top_amps(r) for r in rows]
+                        for amps in row_amps:
+                            if len(amps) > 1:
+                                raise ValueError(f"{bname} 每列最多只支援一個對齊點（&）")
+                        if any(row_amps):
+                            acmd = get_cmd("align")
+                            for k, amps in enumerate(row_amps):
+                                if amps:
+                                    p = amps[0]
+                                    rows[k] = (rows[k][:p].rstrip() + " " + acmd + " " + rows[k][p + 1:].lstrip()).strip()
+                        elif rows:
+                            rows[0] = (get_cmd("right") + " " + rows[0]).strip()
+                    out.append(r"\begin{array}{l} " + r" \\ ".join(rows) + r" \end{array}")
+                    i = after_end
+                    continue
+                if i + 1 < n and not s[i + 1].isalpha():
+                    out.append(s[i:i + 2])
+                    i += 2
+                    continue
+            out.append(s[i])
+            i += 1
+        return "".join(out)
+
+    rewritten = rewrite(tex)
+    return rewritten, sentinel_roles
+
+
+def _mtef_read_uint(b, p):
+    v = b[p]
+    if v < 0xFF:
+        return v, p + 1
+    return b[p + 1] | (b[p + 2] << 8), p + 3
+
+
+def _mtef_skip_nudge(b, p):
+    dx, dy = b[p], b[p + 1]
+    p += 2
+    if dx == 128 and dy == 128:
+        p += 4
+    return p
+
+
+def _mtef_skip_dim_array(b, p):
+    n = b[p]
+    p += 1
+    cnt = nib = 0
+    while cnt < n:
+        byte = b[p]
+        v = (byte >> 4) if nib == 0 else (byte & 0x0F)
+        nib ^= 1
+        if nib == 0:
+            p += 1
+        if v == 0x0F:
+            cnt += 1
+    if nib == 1:
+        p += 1
+    return p
+
+
+def patch_mtef_piles(data, sentinel_roles):
+    """掃描 MTEF v5 位元組流：把含哨兵字元的單欄 MATRIX 轉為對應的 PILE（對齊記號／置中／靠右），
+    把對齊哨兵換成原生 0xEF00 對齊記號、移除其餘標記哨兵與快取的 TeX Input Language 註解。
+    """
+    p = 5
+    p = data.index(0, p) + 1  # application key (null-terminated)
+    p += 1                    # equation options
+    hdr = data[:p]
+
+    def walk_list(pos):
+        out = bytearray()
+        direct_roles = set()
+        while pos < len(data):
+            rec_start = pos
+            tag = data[pos]
+            pos += 1
+            if tag == 0:
+                out.append(0)
+                return bytes(out), pos, direct_roles
+            elif tag == 1:  # LINE
+                opts = data[pos]
+                pos += 1
+                if opts & 0x08:
+                    pos = _mtef_skip_nudge(data, pos)
+                if opts & 0x04:
+                    pos += 2
+                if opts & 0x02:
+                    if data[pos] != 7:
+                        raise RuntimeError(f"MTEF LINE ruler tag expected at {pos}, got {data[pos]}")
+                    pos += 1 + 1 + 3 * data[pos + 1]
+                out.extend(data[rec_start:pos])
+                if not (opts & 0x01):
+                    body, pos, child_roles = walk_list(pos)
+                    out.extend(body)
+                    direct_roles |= child_roles
+            elif tag == 2:  # CHAR
+                opts = data[pos]
+                pos += 1
+                if opts & 0x08:
+                    pos = _mtef_skip_nudge(data, pos)
+                _, pos = _mtef_read_uint(data, pos)  # typeface
+                mtcode = None
+                if not (opts & 0x20):
+                    mtcode = data[pos] | (data[pos + 1] << 8)
+                    pos += 2
+                if opts & 0x04:
+                    pos += 1
+                if opts & 0x10:
+                    pos += 2
+                char_hdr = data[rec_start:pos]
+                emb = b""
+                if opts & 0x01:
+                    emb, pos, _ = walk_list(pos)
+                role = sentinel_roles.get(mtcode)
+                if role is not None:
+                    direct_roles.add(role)
+                    if role == "align":
+                        out.extend(AM_BYTES)
+                else:
+                    out.extend(char_hdr)
+                    out.extend(emb)
+            elif tag == 3:  # TMPL
+                opts = data[pos]
+                pos += 1
+                if opts & 0x08:
+                    pos = _mtef_skip_nudge(data, pos)
+                pos += 1  # selector
+                pos += 2 if (data[pos] & 0x80) else 1  # variation
+                pos += 1  # tmpl_opts
+                out.extend(data[rec_start:pos])
+                body, pos, _ = walk_list(pos)
+                out.extend(body)
+            elif tag == 4:  # PILE
+                opts = data[pos]
+                pos += 1
+                if opts & 0x08:
+                    pos = _mtef_skip_nudge(data, pos)
+                pos += 2  # halign, valign
+                if opts & 0x02:
+                    if data[pos] != 7:
+                        raise RuntimeError(f"MTEF PILE ruler tag expected at {pos}, got {data[pos]}")
+                    pos += 1 + 1 + 3 * data[pos + 1]
+                out.extend(data[rec_start:pos])
+                body, pos, _ = walk_list(pos)
+                out.extend(body)
+            elif tag == 5:  # MATRIX
+                opts = data[pos]
+                pos += 1
+                nudge_start = pos
+                if opts & 0x08:
+                    pos = _mtef_skip_nudge(data, pos)
+                nudge_bytes = data[nudge_start:pos]
+                _, _, _, rows, cols = data[pos:pos + 5]
+                pos += 5
+                pos += (rows + 4) // 4 + (cols + 4) // 4
+                mat_hdr = data[rec_start:pos]
+                body, pos, child_roles = walk_list(pos)
+                if cols == 1 and child_roles:
+                    if "align" in child_roles:
+                        halign = 6
+                    elif "center" in child_roles:
+                        halign = 2
+                    else:
+                        halign = 3
+                    out.extend(bytes([0x04, opts & 0x08]) + nudge_bytes + bytes([halign, 0x01]))
+                else:
+                    out.extend(mat_hdr)
+                out.extend(body)
+            elif tag == 6:  # EMBELL
+                opts = data[pos]
+                pos += 1
+                if opts & 0x08:
+                    pos = _mtef_skip_nudge(data, pos)
+                pos += 1
+                out.extend(data[rec_start:pos])
+            elif tag == 7:  # RULER
+                pos += 1 + 3 * data[pos]
+                out.extend(data[rec_start:pos])
+            elif tag == 8:  # FONT_STYLE_DEF
+                _, pos = _mtef_read_uint(data, pos)
+                pos += 1
+                out.extend(data[rec_start:pos])
+            elif tag == 9:  # SIZE
+                ls = data[pos]
+                pos += 1
+                if ls in (100, 101):
+                    pos += 2
+                out.extend(data[rec_start:pos])
+            elif 10 <= tag <= 14:  # FULL..SUBSYM
+                out.extend(data[rec_start:pos])
+            elif tag == 15:  # COLOR
+                _, pos = _mtef_read_uint(data, pos)
+                out.extend(data[rec_start:pos])
+            elif tag == 16:  # COLOR_DEF
+                opts = data[pos]
+                pos += 1
+                pos += 8 if (opts & 0x01) else 6
+                if opts & 0x04:
+                    pos = data.index(0, pos) + 1
+                out.extend(data[rec_start:pos])
+            elif tag == 17:  # FONT_DEF
+                _, pos = _mtef_read_uint(data, pos)
+                pos = data.index(0, pos) + 1
+                out.extend(data[rec_start:pos])
+            elif tag == 18:  # EQN_PREFS
+                pos += 1
+                pos = _mtef_skip_dim_array(data, pos)
+                pos = _mtef_skip_dim_array(data, pos)
+                ns = data[pos]
+                pos += 1
+                for _ in range(ns):
+                    if data[pos] == 0:
+                        pos += 1
+                    else:
+                        _, pos = _mtef_read_uint(data, pos)
+                        pos += 1
+                out.extend(data[rec_start:pos])
+            elif tag == 19:  # ENCODING_DEF
+                pos = data.index(0, pos) + 1
+                out.extend(data[rec_start:pos])
+            elif tag >= 100:  # FUTURE
+                ln, pos = _mtef_read_uint(data, pos)
+                payload = data[pos:pos + ln]
+                pos += ln
+                if not payload.startswith(b"TeX Input Language\x00"):
+                    out.extend(data[rec_start:pos])
+            else:
+                raise RuntimeError(f"未知的 MTEF 記錄標籤 {tag}（位於位元組 {rec_start}）")
+        return bytes(out), pos, direct_roles
+
+    body, end_pos, _ = walk_list(p)
+    if end_pos != len(data):
+        raise RuntimeError(f"MTEF 解析未達檔尾：{end_pos} != {len(data)}")
+    return hdr + body
+
+
 def insert(dll, rng, src, prefs):
     """在 Word 的 rng 插入一個 MathType 物件並填入 LaTeX 或 MathML；回傳 (圖形, 寬, 高, 基線距底)，單位 pt。"""
     if src.lstrip().startswith("<"):
-        lang = MTLANG_MATHML
-    elif any(ord(c) > 127 for c in src):
-        src, lang = tex_with_cjk_to_mathml(dll, rng, src), MTLANG_MATHML
+        lang, sentinel_roles = MTLANG_MATHML, {}
     else:
-        lang = MTLANG_TEX
-    sh, ptr = open_eqn(rng, dll, prefs)
-    r = dll.MTSetEqnFromLangStr(ptr, lang, src, len(src))
-    dll.MTCloseOleObject(1, ptr)
+        src, sentinel_roles = rewrite_pile_envs(src)
+        if any(ord(c) > 127 for c in src):
+            src, lang = tex_with_cjk_to_mathml(dll, rng, src), MTLANG_MATHML
+        else:
+            lang = MTLANG_TEX
+    if sentinel_roles:
+        tmp_sh, tmp_ptr = open_eqn(rng, dll, prefs)
+        r = dll.MTSetEqnFromLangStr(tmp_ptr, lang, src, len(src))
+        n = c_int(0)
+        if r == 0:
+            r = dll.MTGetLangBytesFromEqn(tmp_ptr, MTLANG_MTEF, None, byref(n))
+        buf = create_string_buffer(n.value) if n.value > 0 else None
+        if r == 0 and n.value > 0:
+            r = dll.MTGetLangBytesFromEqn(tmp_ptr, MTLANG_MTEF, buf, byref(n))
+        dll.MTCloseOleObject(0, tmp_ptr)
+        tmp_sh.Delete()
+        if r != 0:
+            raise RuntimeError(f"MathType 無法轉換（代碼 {r}）")
+        patched = patch_mtef_piles(buf.raw[:n.value], sentinel_roles)
+        sh, ptr = open_eqn(rng, dll, prefs)
+        r = dll.MTSetEqnFromLangBytes(ptr, MTLANG_MTEF, patched, len(patched))
+    else:
+        sh, ptr = open_eqn(rng, dll, prefs)
+        r = dll.MTSetEqnFromLangStr(ptr, lang, src, len(src))
+    dll.MTCloseOleObject(1 if r == 0 else 0, ptr)
     if r != 0:
         sh.Delete()
         raise RuntimeError(f"MathType 無法轉換（代碼 {r}）")

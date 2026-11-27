@@ -1,0 +1,76 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Cross-Platform Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Go core presence
+        id: go_check
+        run: |
+          if [ -f src/go.mod ]; then
+            echo "has_go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_go=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Go
+        if: steps.go_check.outputs.has_go == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache-dependency-path: src/go.mod
+
+      - name: Verify tests before release
+        if: steps.go_check.outputs.has_go == 'true'
+        working-directory: src
+        run: |
+          go vet ./...
+          go test -race -count=1 ./...
+
+      - name: Build release binaries
+        if: steps.go_check.outputs.has_go == 'true'
+        working-directory: src
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p ../dist
+          GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -X main.version=${TAG}" -o ../dist/mathtype-cli-${TAG}-windows-amd64.exe .
+          GOOS=darwin  GOARCH=arm64 go build -ldflags "-s -w -X main.version=${TAG}" -o ../dist/mathtype-cli-${TAG}-darwin-arm64 .
+          GOOS=darwin  GOARCH=amd64 go build -ldflags "-s -w -X main.version=${TAG}" -o ../dist/mathtype-cli-${TAG}-darwin-amd64 .
+          GOOS=linux   GOARCH=amd64 go build -ldflags "-s -w -X main.version=${TAG}" -o ../dist/mathtype-cli-${TAG}-linux-amd64 .
+          cd ../dist
+          sha256sum mathtype-cli-* > checksums.txt
+          cat checksums.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ "${{ steps.go_check.outputs.has_go }}" = "true" ]; then
+            if gh release view "${TAG}" >/dev/null 2>&1; then
+              gh release upload "${TAG}" dist/* --clobber
+            else
+              gh release create "${TAG}" dist/* \
+                --title "using-mathtype ${TAG}" \
+                --generate-notes
+            fi
+          else
+            if ! gh release view "${TAG}" >/dev/null 2>&1; then
+              gh release create "${TAG}" \
+                --title "using-mathtype ${TAG}" \
+                --generate-notes
+            fi
+          fi

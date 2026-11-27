@@ -55,6 +55,12 @@ python $SKILL/scripts/tex_to_mathtype.py <out.docx|out.doc> ['<latex>' ...] [--f
 
 MathType 的 TeX 輸入不支援非 ASCII 字元：中文會被拆成 Big5 位元組，當成西文字顯示成亂碼。腳本的處理方式是：遇到非 ASCII 時，先把中文換成佔位字，用暫時物件把 LaTeX 轉成 MathML，換回中文後再填入正式物件。限制是**中文要放在 `\text{...}` 裡**；放在數學模式（例如 `速度 = v`）會失敗，並提示這條規則。直接用 MathML 輸入則沒有這個限制。
 
+## 多行對齊與置中環境
+
+MathType 本身的 TeX 輸入不支援 `\begin{aligned}` 等多行環境（會直接當成純文字，而 `\begin{align}` 則會變成欄距過寬的矩陣）。腳本在偵測到 `\begin{aligned}`、`\begin{align}`、`\begin{align*}`、`\begin{split}`、`\begin{gathered}`、`\begin{gather}`、`\begin{gather*}` 時，會自動改寫為 `\begin{array}{l}` 搭配佔位哨兵送進 MathType，再透過 `MTGetLangBytesFromEqn(..., 3, ...)` 與 `MTSetEqnFromLangBytes(..., 3, ...)` 直接修補原生 MTEF v5 位元組流：將單欄矩陣轉為原生的 `PILE`（對齊記號 `pile/al`、`halign=6` 配 `0xEF00` 對齊標記；無 `&` 的 `aligned` 為靠右 `halign=3`；`gathered`/`gather`/`gather*` 為置中 `halign=2`），與中文 `\text{...}` 及巢狀 `\begin{cases}` 相容。
+
+- 限制：**對齊環境每列最多只支援一個頂層 `&`**（`gathered`/`gather`/`gather*` 不支援頂層 `&`）；多欄對齊請改用 `\begin{array}`。
+
 ## 原理（自己寫程式時照這個做）
 
 這是 MathType 自己的 Word 外掛「TeX Toggle」與插入方程式的做法（`MathType Commands 2016.dotm` 裡的 `SetMTTeXData`、`SetPrefsForNextEqn`）：
