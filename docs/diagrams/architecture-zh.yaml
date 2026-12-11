@@ -1,0 +1,93 @@
+title: using-mathtype 公式編譯與 MTEF v5 修補工作流程
+theme: clean
+lang: zh
+legend: true
+phases:
+  - id: phase_preflight
+    title: 階段一：環境預檢與純 Go 語法改寫
+    subtitle: 先以零依賴 Go 核心完成診斷、設定覆寫與多行環境預檢
+    color: slate
+    nodes:
+      - type: start
+        id: start
+      - type: step
+        id: check_env
+        label: 執行環境與僵屍程序診斷
+        sub: 自動偵測 MT_DIR、桌面目錄與無主視窗程序
+      - type: choice
+        id: route_input
+        label: 輸入屬於哪一種公式來源？
+        merge: true
+        branches:
+          - guard: "[MathML]"
+            nodes:
+              - type: step
+                id: pass_mathml
+                label: 讀取並轉交 MathML 通道
+                sub: 保留中文與完整標記結構
+                color: slate
+          - guard: "[多行 LaTeX]"
+            nodes:
+              - type: step
+                id: rewrite_pile
+                label: 改寫七種多行環境與哨兵
+                sub: 轉單欄 array 並預檢對齊點與配對
+                color: teal
+          - guard: "[單行 LaTeX]"
+            nodes:
+              - type: step
+                id: prepare_tex
+                label: 檢查非 ASCII 與字型設定
+                sub: 覆寫西文字型與 Full 字級，保留 TextFE
+                color: blue
+
+  - id: phase_compile
+    title: 階段二：中文轉譯與 MTEF v5 二進位修補
+    subtitle: 透過 Windows 最小 COM 橋接呼叫 MT6.dll 並以原生 PILE 修補對齊
+    color: teal
+    nodes:
+      - type: decision
+        id: has_cjk
+        label: 是否含中文等非 ASCII 字元？
+        pass_guard: "[是]"
+        branch_guard: "[否]"
+        rail: right
+        rail_label: 純 ASCII 略過轉譯
+        goto: embed_ole
+      - type: step
+        id: cjk_roundtrip
+        label: 替換佔位字並轉譯為 MathML
+        sub: 將 mtext 空白改寫為 mspace 並還原中文
+        color: teal
+      - type: step
+        id: embed_ole
+        label: 建立暫存物件並讀取 MTEF 位元組
+        sub: Word AddOLEObject + MT6.dll 寫入與萃取
+        note:
+          side: right
+          text: "保留最小 Windows COM 橋接\n確保 64-bit OLE 指標穩定"
+      - type: step
+        id: patch_mtef
+        label: 修補 MTEF v5 原生 PILE 與對齊標記
+        sub: 單欄 MATRIX 轉 PILE、注入 0xEF00、清除快取註解
+        color: blue
+        note:
+          side: left
+          text: "純 Go 引擎 170.9 MB/s\n78.4% 離線測試覆蓋率"
+
+  - id: phase_deliver
+    title: 階段三：封裝公式庫與程序安全收尾
+    subtitle: 產出雙擊可編輯 Equation.DSMT4 容器並精準清理新增程序
+    color: charcoal
+    nodes:
+      - type: step
+        id: save_docx
+        label: 儲存公式庫並量測寬高基線
+        sub: 輸出 .docx / .doc 容器，一條公式一段
+      - type: step
+        id: cleanup_pids
+        label: 關閉 COM 並清理新增 WINWORD
+        sub: 差分 PID 回收防殘留，保留既有編輯視窗
+        color: amber
+      - type: end
+        id: end

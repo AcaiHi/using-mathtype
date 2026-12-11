@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1028" height="808" viewBox="0 0 1028 808">
+<rect x="0" y="0" width="1028" height="808" fill="#FFFFFF"/>
+<title>using-mathtype Compilation and MTEF v5 Patching Workflow</title>
+
+<!-- Phase swimband fills -->
+<rect x="4" y="4" width="1020" height="288.7" fill="#F8FAFC"/>
+<rect x="4" y="294.7" width="1020" height="287.7" fill="#F0FDFA"/>
+<rect x="4" y="584.4" width="1020" height="186" fill="#F8FAFC"/>
+<!-- Phase left accent bars -->
+<rect x="4" y="4" width="4" height="288.7" fill="#475569"/>
+<rect x="4" y="294.7" width="4" height="287.7" fill="#0D9488"/>
+<rect x="4" y="584.4" width="4" height="186" fill="#1E293B"/>
+<!-- Phase dividers -->
+<g stroke="#E2E8F0" stroke-width="1">
+<line x1="4" y1="293.7" x2="1024" y2="293.7"/>
+<line x1="4" y1="583.4" x2="1024" y2="583.4"/>
+<line x1="4" y1="771.4" x2="1024" y2="771.4"/>
+</g>
+
+<!-- Control flow edges -->
+<path d="M526 36 V48" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M512 153.7 H220 Q212 153.7 212 161.7 V185.7" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M212 239.7 V257.7 Q212 265.7 220 265.7 H509" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M526 165.7 V185.7" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M526 239.7 V250.7" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M540 153.7 H832 Q840 153.7 840 161.7 V185.7" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M840 239.7 V257.7 Q840 265.7 832 265.7 H543" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M526 102 V135.7" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M526 274.7 V306.7" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M526 336.7 V358.7" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M526 412.7 V444.4" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M526 498.4 V510.4" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M526 564.4 V596.4" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M526 650.4 V662.4" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M526 716.4 V728.4" stroke="#334155" stroke-width="1.2" fill="none"/>
+<polygon points="526,54 522.5,47 529.5,47" fill="#334155"/>
+<polygon points="212,191.7 208.5,184.7 215.5,184.7" fill="#334155"/>
+<polygon points="515,265.7 508,262.2 508,269.2" fill="#334155"/>
+<polygon points="526,191.7 522.5,184.7 529.5,184.7" fill="#334155"/>
+<polygon points="526,256.7 522.5,249.7 529.5,249.7" fill="#334155"/>
+<polygon points="840,191.7 836.5,184.7 843.5,184.7" fill="#334155"/>
+<polygon points="537,265.7 544,262.2 544,269.2" fill="#334155"/>
+<polygon points="526,141.7 522.5,134.7 529.5,134.7" fill="#334155"/>
+<polygon points="526,312.7 522.5,305.7 529.5,305.7" fill="#334155"/>
+<polygon points="526,364.7 522.5,357.7 529.5,357.7" fill="#334155"/>
+<polygon points="526,450.4 522.5,443.4 529.5,443.4" fill="#334155"/>
+<polygon points="526,516.4 522.5,509.4 529.5,509.4" fill="#334155"/>
+<polygon points="526,602.4 522.5,595.4 529.5,595.4" fill="#334155"/>
+<polygon points="526,668.4 522.5,661.4 529.5,661.4" fill="#334155"/>
+<polygon points="526,734.4 522.5,727.4 529.5,727.4" fill="#334155"/>
+
+<!-- Side rails -->
+<path d="M540 324.7 H996 Q1004 324.7 1004 332.7 V426.4 Q1004 434.4 996 434.4 H532.5" stroke="#2563EB" stroke-width="1.6" fill="none"/>
+<polygon points="526,434.4 533.5,430.6 533.5,438.2" fill="#2563EB"/>
+
+<!-- UML nodes -->
+<circle cx="526" cy="29" r="7" fill="#0F172A"/>
+<rect x="384" y="54" width="284" height="48" rx="7" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+<rect x="70" y="191.7" width="284" height="48" rx="7" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+<rect x="384" y="191.7" width="284" height="48" rx="7" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4"/>
+<rect x="698" y="191.7" width="284" height="48" rx="7" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4"/>
+<polygon points="526,141.7 540,153.7 526,165.7 512,153.7" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+<polygon points="526,312.7 540,324.7 526,336.7 512,324.7" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4"/>
+<rect x="384" y="364.7" width="284" height="48" rx="7" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4"/>
+<rect x="384" y="450.4" width="284" height="48" rx="7" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4"/>
+<rect x="384" y="516.4" width="284" height="48" rx="7" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4"/>
+<rect x="384" y="602.4" width="284" height="48" rx="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.4"/>
+<rect x="384" y="668.4" width="284" height="48" rx="7" fill="#FFFFFF" stroke="#D97706" stroke-width="1.4"/>
+<circle cx="526" cy="743.4" r="9" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.4"/>
+<circle cx="526" cy="743.4" r="5" fill="#0F172A"/>
+
+<!-- Merge nodes -->
+<polygon points="526,256.7 537,265.7 526,274.7 515,265.7" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+
+<!-- Step labels -->
+<text x="526" y="74" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Inspect Environment and Zombies</text>
+<text x="526" y="90" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">Check MT_DIR, Desktop, headless PIDs</text>
+<text x="212" y="211.7" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Route Directly to MathML</text>
+<text x="212" y="227.7" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">Preserve CJK text and native markup</text>
+<text x="526" y="211.7" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Rewrite 7 Pile Environments</text>
+<text x="526" y="227.7" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">Emit single-column array with sentinel tokens</text>
+<text x="840" y="211.7" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Validate ASCII and Edit Prefs</text>
+<text x="840" y="227.7" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">Override Latin font/size; preserve TextFE</text>
+<text x="526" y="384.7" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Substitute Placeholders via MathML</text>
+<text x="526" y="400.7" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">Split mtext spaces to mspace and restore CJK</text>
+<text x="526" y="470.4" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Create OLE Object and Read MTEF Stream</text>
+<text x="526" y="486.4" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">Word AddOLEObject + 64-bit MT6.dll pointer</text>
+<text x="526" y="536.4" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Patch MTEF v5 to Native PILE</text>
+<text x="526" y="552.4" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">MATRIX to PILE, 0xEF00, strip TeX note</text>
+<text x="526" y="622.4" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Save Library and Report Dimensions</text>
+<text x="526" y="638.4" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">Write .docx / .doc with size &amp; baseline</text>
+<text x="526" y="688.4" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Close COM and Reclaim Spawned Word</text>
+<text x="526" y="704.4" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">Diff PID cleanup; keep user windows</text>
+
+<!-- Guard and branch labels -->
+<text x="536" y="133.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#0F172A">Which Formula Input Type?</text>
+<text x="362" y="147.7" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#0F172A">[MathML]</text>
+<text x="533" y="177.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#0F172A">[Multiline LaTeX]</text>
+<text x="690" y="147.7" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#0F172A">[Single-Line LaTeX]</text>
+<text x="504" y="328.2" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#0F172A">Contains Non-ASCII / CJK Text?</text>
+<text x="546" y="318.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#0F172A">[No]</text>
+<text x="519" y="349.7" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#0F172A">[Yes]</text>
+<text x="770" y="337.7" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#2563EB">Skip CJK roundtrip</text>
+
+<!-- Phase headers -->
+<text x="20" y="26" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="bold" fill="#475569">Phase 1: Pure-Go Preflight and Syntax Rewriting</text>
+<text x="20" y="41" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#64748B">Run diagnostics, prefs overrides, and multiline checks before COM</text>
+<text x="20" y="316.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="bold" fill="#0D9488">Phase 2: CJK Roundtrip and MTEF v5 Binary Patching</text>
+<text x="20" y="331.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#64748B">Invoke MT6.dll via thin Windows COM bridge and patch PILE records</text>
+<text x="20" y="606.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E293B">Phase 3: Package Container and Clean Up Processes</text>
+<text x="20" y="621.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#64748B">Deliver editable Equation.DSMT4 library and reclaim spawned Word</text>
+
+<!-- Callout notes -->
+<path d="M676 474.4 Q702 456.4 728 468.4" stroke="#0D9488" stroke-width="1" fill="none"/>
+<circle cx="676" cy="474.4" r="3.2" fill="#0D9488"/>
+<text x="734" y="471.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">Minimal Windows COM bridge</text>
+<text x="734" y="484.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">preserves 64-bit OLE stability</text>
+<path d="M376 540.4 Q350 522.4 324 534.4" stroke="#2563EB" stroke-width="1" fill="none"/>
+<circle cx="376" cy="540.4" r="3.2" fill="#2563EB"/>
+<text x="318" y="537.4" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">Pure-Go engine: 170.9 MB/s</text>
+<text x="318" y="550.4" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">78.4% offline test coverage</text>
+
+<!-- Legend -->
+<circle cx="295.71" cy="790.4" r="5" fill="#0F172A"/>
+<circle cx="312.71" cy="790.4" r="6.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.2"/>
+<circle cx="312.71" cy="790.4" r="3.5" fill="#0F172A"/>
+<text x="326.71" y="793.9" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">Start / End</text>
+<rect x="404.66" y="783.4" width="24" height="14" rx="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="434.66" y="793.9" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">Activity</text>
+<polygon points="504.51,783.4 513.51,790.4 504.51,797.4 495.51,790.4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="519.51" y="793.9" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">Decision / Merge</text>
+<line x1="621.78" y1="790.4" x2="643.28" y2="790.4" stroke="#2563EB" stroke-width="1.6"/>
+<polygon points="649.78,790.4 642.28,786.6 642.28,794.2" fill="#2563EB"/>
+<text x="655.78" y="793.9" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">Conditional Jump</text>
+</svg>
