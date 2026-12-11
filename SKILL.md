@@ -1,93 +1,78 @@
 ---
 name: using-mathtype
-description: 把 LaTeX（或 MathML）轉成真正的 MathType 方程式物件（Equation.DSMT4，不是圖片也不是 Office 內建公式，雙擊可回 MathType 編輯），可指定字型與字級，輸出成一份只裝公式的 .docx 或 .doc，使用者再複製貼到任何 Office 文件；附環境檢查。只能在裝了 MathType 7 與 Word 的 Windows 上執行。當使用者說「公式用 MathType」「LaTeX 轉 MathType」「要能用 MathType 改的公式」「批次產生 MathType 公式」「MathType 字型字級」「檢查 MathType 環境」時使用。只負責產生物件，不負責放進文件的哪個位置；Visio 圖用 using-visio。
+description: >-
+  把 LaTeX（或 MathML）轉成真正的 MathType 方程式物件（Equation.DSMT4，不是圖片也不是 Office 內建 OMML 公式，雙擊可回 MathType 編輯），支援中文 \text{...} 無亂碼與七種多行對齊環境（aligned/align/align*/split/gathered/gather/gather*）原生 MTEF v5 修補，可指定字型與字級，輸出成只裝公式的 .docx 或 .doc 公式庫，並附純 Go 環境與僵屍程序診斷（mathtype-cli doctor）。只能在裝了 MathType 7 與 Word 的 64 位元 Windows 上產生 Word 公式庫（離線語法改寫與 MTEF v5 修補支援跨平台）。當使用者說「公式用 MathType」「LaTeX 轉 MathType」「要能用 MathType 改的公式」「批次產生 MathType 公式」「MathType 字型字級」「檢查 MathType 環境」「MTAPIConnect -6」時使用。邊界：只負責產生公式庫物件，不負責決定放進既有文件的哪個位置；Visio 圖表請用 using-visio；碩士論文整本組裝請用 writing-thesis；只需 Office 內建 OMML 公式時不適用。
 ---
 
-# Using MathType
+# Using MathType（`mathtype-cli`）
 
-路徑：`$SKILL` = 本檔所在目錄。依賴：Windows 宿主、MathType 7（預設位於 `C:\Program Files (x86)\MathType`）、Word、64 位元 Python 3、`comtypes`。
+只做一件事：**把 LaTeX 或 MathML 編譯成真正可雙擊編輯的 MathType OLE 物件（`Equation.DSMT4`）**，裝在一份 `.docx` 或 `.doc` 公式庫容器裡（一條公式一段），使用者開啟後複製貼上至 Word、PowerPoint 等任何 Office 文件即可維持原字型、原字級與可編輯性。
 
-### WSL / Windows 執行環境說明
-- **Windows 原生環境（PowerShell / CMD / Git Bash）**：
-  直接使用 `python $SKILL/scripts/...` 執行。
-- **WSL (Linux) 環境**：
-  因為需要 Windows 的 COM 自動化接口來操作 Word/MathType DLL，**必須使用 Windows 宿主的 Python（`python.exe`）執行腳本**：
-  ```bash
-  # 在 WSL 中使用 Windows Python 執行腳本：
-  python.exe "$SKILL/scripts/tex_to_mathtype.py" out.docx "E = mc^2"
+## 執行檔位置（勿用相對路徑 `bin/mathtype-cli.exe`）
+
+代理人的工作目錄通常位於專案根目錄而非本技能目錄，請一律使用完整路徑呼叫：
+
+- **PowerShell (Windows)**：
+  ```powershell
+  $CLI = "$HOME\.agents-hub\skills\using-mathtype\bin\mathtype-cli.exe"
+  # 若未安裝 .agents-hub，改用：
+  # $CLI = "$HOME\.claude\skills\using-mathtype\bin\mathtype-cli.exe"
   ```
-  輸入與輸出檔案請放在 Windows 磁碟目錄（如 `/mnt/c/...`）。
+- **WSL (Linux)**：需透過 Windows 端執行檔存取本機 Word COM 與 `MT6.dll`，輸入與輸出檔請放在 Windows 磁碟路徑（如 `/mnt/c/...`）：
+  ```bash
+  CLI="/mnt/c/Users/<user>/.claude/skills/using-mathtype/bin/mathtype-cli.exe"
+  "$CLI" build out.docx "E = mc^2"
+  ```
+- **macOS / Linux**：可執行離線純 Go 子命令（`rewrite`、`patch-mtef`、`prefs`）；產生 Word `Equation.DSMT4` 容器需在 64 位元 Windows 執行。
 
-## 定位
+## 常用指令（直接執行，不用讀原始碼）
 
-只做一件事：**LaTeX → MathType 方程式物件**。物件一定要有 Office 文件當容器（見下方「做不到的事」），所以輸出是一份公式庫文件，一條公式一段。使用者開啟後點選公式複製，在 Word、PowerPoint 等文件裡按 Ctrl+V，貼上後仍是 `Equation.DSMT4`，字型與大小不變（已實測 Word 與 PowerPoint）。放在哪裡由使用者決定。
+### 1. 環境與僵屍程序診斷（第一次使用或出錯時先跑）
 
-## 腳本（直接執行，不用讀）
-
-先檢查環境，第一次使用或出錯時跑：
-
-```bash
-python $SKILL/scripts/check_env.py          # 檢查檔案、登錄、MathType 連線（不開 Word）
-python $SKILL/scripts/check_env.py --full   # 另外實際產生一條公式，確認整條流程
+```powershell
+& $CLI doctor            # 純 Go 檢查安裝路徑、MT6.dll、登錄檔、systemprofile\Desktop、無主視窗僵屍程序與 MTAPIConnect
+& $CLI doctor --full     # 另外實際產生一條含中文公式並讀回驗證 ProgID == Equation.DSMT4（自動回收新增 WINWORD）
+& $CLI doctor --json     # 輸出結構化 JSON 診斷結果
 ```
 
-產生公式庫：
+> 若遇到 `MTAPIConnect` 代碼 `-6`，**切勿靜默降級為 Office 內建 OMML 公式**。先執行 `doctor` 檢查是否殘留無主視窗 `MathType.exe` / `mathtypelib*` 程序，並回報具體 PID 與清理指令給使用者。
 
-```bash
-python $SKILL/scripts/tex_to_mathtype.py <out.docx|out.doc> ['<latex>' ...] [--file eqs.txt] \
-       [--font 字型] [--size pt] [--prefs 檔.eqp]
+### 2. 產生 MathType 公式庫
+
+```powershell
+& $CLI build out.docx 'E = mc^2' '\frac{a}{b} + \text{總成本}' --font 'Times New Roman' --size 12
+& $CLI build out.docx --file eqs.txt --prefs 'C:\Program Files (x86)\MathType\Preferences\Times+Symbol 12.eqp'
 ```
 
-- LaTeX 不加 `$`；bash 裡用單引號包住，反斜線才不會被吃掉。條數多時用 `--file`：UTF-8，每行一條，空行與 `#` 開頭略過。
-- 以 `<` 開頭的一條會當成 MathML 輸入。
-- 每條印出寬、高與「基線距底」（pt），可用來和文字行對齊。失敗的條目會在文件裡留下 `[第 N 條失敗] 原式`，結束碼為 1。
-- 過程中 Word 不顯示；MathType.exe 之後會留在背景，這是正常的。
+- LaTeX **不要加 `$`**；在 Shell 裡以單引號包住，避免反斜線被轉譯。
+- 條數多時使用 `--file eqs.txt`（UTF-8，支援 BOM，每行一條，自動略過空行與 `#` 註解）。
+- 以 `<` 開頭的條目會自動視為 MathML 輸入。
+- 執行前會先由純 Go 引擎完成多行語法預檢；每條印出寬、高與基線距底（pt）；若有單條失敗會在文件留下 `[第 N 條失敗] 原式` 並回傳結束碼 `1`。
+- 過程中 Word 不顯示且結束時以差分 PID 自動回收本次新開的 `WINWORD.EXE`；`MathType.exe` 留在背景屬正常現象。
 
-## 字型與字級
+### 3. 跨平台離線引擎（免 Word / MathType）
 
-- 預設沿用使用者在 MathType 的「新方程式預設值」（例如 Times New Roman 或 Arial、12 pt）。
-- `--prefs 檔.eqp`：以偏好設定檔為底。MathType 內附 `C:\Program Files (x86)\MathType\Preferences\*.eqp`，例如 `Times+Symbol 12.eqp`、`Euclid 12.eqp`、`TeX Look.eqp`。
-- `--font`：換掉西文字型（Text、Function、Number、User2；Variable 會自動加斜體，Vector 自動加粗體）。希臘字母、符號、中文字型（`TextFE`）不動。
-- `--size`：整條公式的字級（`Full`）。上下標等字級是相對的百分比，會自動跟著變。
-- **物件大小由字級決定**，就是公式本身的外框，沒有多餘邊界。不要產生後再拉大物件：那只是放大圖片，物件裡記錄的字級沒變。
+```powershell
+& $CLI rewrite '\begin{aligned} x &= 1 \\ y &= 2 \end{aligned}' --json
+& $CLI patch-mtef --in raw.mtef --out patched.mtef --sentinel 0x2663:align
+& $CLI prefs --in base.eqp --out custom.eqp --font 'Cambria Math' --size 11
+& $CLI --version
+```
 
-## 中文
+## 字型、字級與環境路徑規則
 
-MathType 的 TeX 輸入不支援非 ASCII 字元：中文會被拆成 Big5 位元組，當成西文字顯示成亂碼。腳本的處理方式是：遇到非 ASCII 時，先把中文換成佔位字，用暫時物件把 LaTeX 轉成 MathML，換回中文後再填入正式物件。限制是**中文要放在 `\text{...}` 裡**；放在數學模式（例如 `速度 = v`）會失敗，並提示這條規則。直接用 MathML 輸入則沒有這個限制。
+- **自動偵測安裝路徑**：依序檢查 `MATHTYPE_DIR` 環境變數 → Windows 登錄檔 → 常見安裝路徑（`C:\Program Files (x86)\MathType`、`C:\Program Files\MathType`）。
+- **預設偏好**：未指定 `--prefs` 時沿用使用者在 MathType 內的「新方程式預設值」（例如 Times New Roman 或 Arial、12 pt）。
+- **`--prefs <檔.eqp>`**：以指定偏好檔為底，例如 MathType 內附的 `Times+Symbol 12.eqp`、`Euclid 12.eqp`、`TeX Look.eqp`。
+- **`--font` / `--size`**：覆蓋西文字型（`Text`、`Function`、`Number`、`User2`，自動套用斜體 `Variable` 與粗體 `Vector`）與 `Full` 字級（上下標自動等比縮放）；希臘字母、符號與中文字型（`TextFE`）不受影響。
+- **請透過 `--size` 控制大小**：切勿產生後在 Office 手動拉大物件，那只會縮放預覽圖而不會改變公式內部字級。
 
-## 多行對齊與置中環境
+## 中文與多行對齊環境規範
 
-MathType 本身的 TeX 輸入不支援 `\begin{aligned}` 等多行環境（會直接當成純文字，而 `\begin{align}` 則會變成欄距過寬的矩陣）。腳本在偵測到 `\begin{aligned}`、`\begin{align}`、`\begin{align*}`、`\begin{split}`、`\begin{gathered}`、`\begin{gather}`、`\begin{gather*}` 時，會自動改寫為 `\begin{array}{l}` 搭配佔位哨兵送進 MathType，再透過 `MTGetLangBytesFromEqn(..., 3, ...)` 與 `MTSetEqnFromLangBytes(..., 3, ...)` 直接修補原生 MTEF v5 位元組流：將單欄矩陣轉為原生的 `PILE`（對齊記號 `pile/al`、`halign=6` 配 `0xEF00` 對齊標記；無 `&` 的 `aligned` 為靠右 `halign=3`；`gathered`/`gather`/`gather*` 為置中 `halign=2`），與中文 `\text{...}` 及巢狀 `\begin{cases}` 相容。
+- **中文必放 `\text{...}`**：MathType 原生 TeX 不吃非 ASCII 字元，工具會自動透過佔位符轉 MathML 再還原（並將 `<mml:mtext>` 內空白轉 `<mml:mspace>` 避開缺字方塊）。若中文寫在數學模式（如 `速度 = v`）會失敗並提示此規則；直接輸入 MathML 則無此限制。
+- **原生支援 7 種多行環境**：`\begin{aligned}`、`\begin{align}`、`\begin{align*}`、`\begin{split}`、`\begin{gathered}`、`\begin{gather}`、`\begin{gather*}`，相容中文 `\text{...}` 與巢狀 `\begin{cases}`，由 MTEF v5 修補引擎轉成原生 `PILE` 與 `0xEF00` 對齊標記。
+- **對齊限制**：對齊環境每列最多一個頂層 `&`；`gathered`/`gather`/`gather*` 不支援頂層 `&`。多欄矩陣請直接使用 `\begin{array}`。
 
-- 限制：**對齊環境每列最多只支援一個頂層 `&`**（`gathered`/`gather`/`gather*` 不支援頂層 `&`）；多欄對齊請改用 `\begin{array}`。
+## 漸進式參考
 
-## 原理（自己寫程式時照這個做）
-
-這是 MathType 自己的 Word 外掛「TeX Toggle」與插入方程式的做法（`MathType Commands 2016.dotm` 裡的 `SetMTTeXData`、`SetPrefsForNextEqn`）：
-
-1. `MTAPIConnect(1, 30)`：1 代表立即啟動 MathType，30 是逾時秒數。
-2. `MTSetMTPrefs(1, prefs, -1)`：1 代表只套用在**下一個新物件**，一定要在建立物件之前呼叫。建立之後才設不會作用在這個物件，而是作用在下一個。不會改到使用者的預設值。
-3. Word：`rng.InlineShapes.AddOLEObject("Equation.DSMT4")`。PowerPoint 則是 `slide.Shapes.AddOLEObject(x, y, -1, -1, "Equation.DSMT4")`，而且視窗要先停在那一頁（`View.GotoSlide`），否則會出現 "The window must be in slide or notes view"。
-4. `sh.OLEFormat.DoVerb(2)` 啟動物件，接著取得物件指標：`ctypes.cast(getattr(obj, "_comobj", obj), c_void_p)`，其中 `obj = sh.OLEFormat.Object`。這一步要用 comtypes，pywin32 拿不到原始指標。
-5. `MTSetEqnFromLangStr(物件指標, 語言, 字串, 字元數)`：語言 1 是 TeX、2 是 MathML。字串用 UTF-16（`c_wchar_p`），回傳 0 表示成功。
-6. `MTCloseOleObject(1, 物件指標)` 存回並關閉；傳 0 則不存。
-7. `MTGetLastDimension(1/2/3)`：取得剛完成那條公式的寬、高、基線距底，單位 1/32 pt。
-8. 全部完成後 `MTAPIDisconnect()`。
-
-prefs 字串的格式和 `.eqp` 檔相同（`[Styles]`、`[Sizes]`、`[Spacing]` 三段），用 ANSI（`c_char_p`）傳入。取得方式：`MTGetPrefsMTDefault(緩衝區, 長度)`，或 `MTGetPrefsFromFile(檔名, 緩衝區, 長度)`。兩者都是先傳空緩衝區取得長度，再配置緩衝區讀取。
-
-讀回公式內容：`MTGetLangStrFromEqn(物件指標, 語言, 緩衝區, byref(長度))`，用法同上，緩衝區是 ANSI。已實測可讀回 TeX（會包 `$`）與 MathML。
-
-## 做不到或不要用的事
-
-- **不能單獨存成檔案再插入**：物件可以從 docx 的 `word/embeddings/oleObject*.bin` 拆出來，但用「插入 → 物件 → 由檔案建立」放回時，Word 會回報「找不到伺服應用程式」，因為 MathType 不支援由檔案建立。所以一定要用文件當容器，或複製貼上。
-- **同一個物件不能填兩次**：第二次 `MTSetEqnFromLangStr` 會接在原內容後面，不會取代。要換內容就刪掉物件重建。
-- **`MTXFormEqn` 不能把 LaTeX 轉成方程式**：來源格式 7（文字）會把輸入原樣當純文字放進方程式，MathML 也一樣；來源格式 8 回傳 -9999。從 MathType 剪貼簿貼上也是同樣的純文字結果。
-- **不完整的 LaTeX 不一定會報錯**：例如 `\frac{` 也會回傳成功，產生一個殘缺的公式。產生後要開文件看一眼。
-- `\unicode{...}`、HTML 實體都不能拿來輸入中文，只能照上面「中文」一節的方式處理。
-
-## SDK 參考
-
-- DLL：`C:\Program Files (x86)\MathType\System\64\MT6.dll`（64 位元 Python 用這個），32 位元版在 `System\32`。
-- ctypes 宣告集中在 `scripts/tex_to_mathtype.py` 的 `load_dll()`。
-- 完整的 VBA 宣告與常數（`mtlangTEX_INPUT = 1`、`mtprfMODE_NEXT_EQN = 1`、`mtdimWIDTH = 1` 等）可以用 oletools 從 `C:\Program Files (x86)\MathType\Office Support\64\MathType Commands 2016.dotm` 取出：`olevba` 的 `VBA_Parser(...).extract_macros()`。
+- 需查詢 `MT6.dll` API 呼叫順序、MTEF v5 二進位流結構、COM 指標細節或已知底層限制時，請參閱 [reference/sdk-notes.md](reference/sdk-notes.md)。

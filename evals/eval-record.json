@@ -1,0 +1,106 @@
+[
+  {
+    "id": "EV-01",
+    "hypothesis_id": "H1",
+    "change_type": "fix_and_guard",
+    "eval_method": "regression_and_live_probe",
+    "target": "scripts/check_env.py, scripts/tex_to_mathtype.py, src/internal/env/*",
+    "scenario": "Detect headless MathType/WINWORD zombie processes, classify 64-bit systemprofile\\Desktop safely for non-admin users, auto-detect MATHTYPE_DIR, and exclude mathtype-cli.exe itself from zombie reports.",
+    "edge_case": true,
+    "assertions": [
+      "FilterHeadlessProcesses flags headless MathType.exe/mathtypelib*/WINWORD.EXE while ignoring windowed instances and mathtype-cli.exe",
+      "EvaluateDesktopStat returns WARN (not false FAIL) on non-admin PermissionError and includes mkdir fix for -2146824090",
+      "Live Windows mathtype-cli doctor passes with MTAPIConnect code 0 and zero false zombie warnings"
+    ],
+    "baseline_result": {
+      "status": "fail",
+      "steps": 4,
+      "notes": "v0.1.0 check_env.py lacked zombie detection, lacked systemprofile\\Desktop check, hardcoded MT_DIR, and missed try/finally PID cleanup in --full. First Go draft also matched mathtype-cli.exe prefix as a zombie."
+    },
+    "candidate_result": {
+      "status": "pass",
+      "steps": 1,
+      "notes": "Unit tests in src/internal/env/doctor_test.go and live Windows runs of both scripts/check_env.py and mathtype-cli.exe doctor passed cleanly with accurate WARN for non-admin systemprofile\\Desktop and MTAPIConnect code 0."
+    },
+    "verdict": "ship",
+    "rationale": "Eliminates the misleading -6 license diagnosis and prevents leaked WINWORD.EXE processes."
+  },
+  {
+    "id": "EV-02",
+    "hypothesis_id": "H2",
+    "change_type": "refactor",
+    "eval_method": "unit_race_and_cross_compile",
+    "target": "src/internal/latex/*, src/internal/mtef/*, src/internal/prefs/*, src/main.go",
+    "scenario": "Port 7-environment LaTeX rewriter, MTEF v5 binary stream patcher, .eqp editor, and CLI subcommands into zero-dependency Go with bounds-checked parsing and 4-platform cross-compilation.",
+    "edge_case": true,
+    "assertions": [
+      "go vet ./... and go test -race -count=1 ./... pass on both ubuntu-latest and windows-latest CI",
+      "Total statement coverage >= 70% (measured 78.4%: prefs 100.0%, latex 95.6%, mtef 79.1%)",
+      "Malformed/truncated MTEF binary streams return descriptive errors without panicking",
+      "Cross-compilation succeeds for linux/amd64, darwin/arm64, darwin/amd64, and windows/amd64"
+    ],
+    "baseline_result": {
+      "status": "fail",
+      "steps": 0,
+      "notes": "v0.1.0 had zero offline unit tests, zero CI verification for MTEF v5 byte patching, and no cross-platform offline CLI."
+    },
+    "candidate_result": {
+      "status": "pass",
+      "steps": 1,
+      "notes": "All 5 GitHub Actions CI jobs green (Ubuntu/Windows Go race tests, 4-platform cross-compile, Python bridge checks); total statement coverage 78.4%."
+    },
+    "verdict": "ship",
+    "rationale": "Moves >60% of deterministic logic into fast, memory-safe, zero-dependency Go while preserving 100% OLE pointer compatibility via minimal Windows COM bridge."
+  },
+  {
+    "id": "EV-03",
+    "hypothesis_id": "H3",
+    "change_type": "live_integration_and_bench",
+    "eval_method": "end_to_end_windows_and_benchmark",
+    "target": "mathtype-cli build + scripts/tex_to_mathtype.py + src/bench_test.go",
+    "scenario": "Compile 4 diverse equations (ASCII, CJK \\text{}, aligned with nested cases + CJK, gather) into a real Word .docx on Windows with MathType 7 and run Go micro-benchmarks.",
+    "edge_case": true,
+    "assertions": [
+      "All 4 equations compile cleanly (4/4 succeeded) with positive width/height/baseline dimensions",
+      "Output .docx contains exactly 4 embedded word/embeddings/oleObject*.bin entries",
+      "Go benchmarks execute reproducibly with -benchmem across 3 runs"
+    ],
+    "baseline_result": {
+      "status": "fail",
+      "steps": 0,
+      "notes": "No automated benchmark suite or unified CLI E2E record existed prior to v1.0.0."
+    },
+    "candidate_result": {
+      "status": "pass",
+      "steps": 1,
+      "notes": "Live Windows E2E produced 4/4 Equation.DSMT4 OLE objects (46x16pt, 59x31pt, 136x56pt, 48x34pt) with 4 verified oleObject*.bin entries. Benchmarks on i7-14700F: PatchMTEFPiles 170.9 MB/s (3.91 us/op), RewritePileEnvs 58.3 MB/s (4.96 us/op), EditPrefs 459.1 MB/s (0.57 us/op), ConvertMTextSpaces 52.3 MB/s (2.85 us/op)."
+    },
+    "verdict": "ship",
+    "rationale": "Provides real end-to-end Word + MathType 7 proof and reproducible performance baselines."
+  },
+  {
+    "id": "EV-04",
+    "hypothesis_id": "H4",
+    "change_type": "prune_and_docs",
+    "eval_method": "hygiene_and_strict_uml",
+    "target": "SKILL.md, reference/sdk-notes.md, docs/diagrams/*, README.md, README.en.md, CHANGELOG.md",
+    "scenario": "Extract low-level SDK internals from SKILL.md into reference/sdk-notes.md, remove personal local strings and __pycache__, and validate bilingual actflow v1.1.0 diagrams.",
+    "edge_case": false,
+    "assertions": [
+      "actflow check --strict-uml reports 0 errors and 0 warnings for both architecture-zh.yaml and architecture-en.yaml",
+      "Zero personal local machine strings, zero absolute user paths, zero Emoji, zero Mermaid, zero tracked .exe/.pyc"
+    ],
+    "baseline_result": {
+      "status": "fail",
+      "steps": 0,
+      "notes": "v0.1.0 SKILL.md bundled 30 lines of SDK internals, contained local machine descriptions, and tracked scripts/__pycache__/*.pyc in .agents-hub."
+    },
+    "candidate_result": {
+      "status": "pass",
+      "steps": 1,
+      "notes": "Both actflow diagrams passed --strict-uml with 0E/0W and visual inspection; SKILL.md pruned with Progressive Disclosure link to reference/sdk-notes.md."
+    },
+    "verdict": "ship",
+    "rationale": "Cuts resident skill prompt overhead while elevating open-source documentation quality."
+  }
+]

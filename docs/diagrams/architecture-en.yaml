@@ -1,0 +1,93 @@
+title: using-mathtype Compilation and MTEF v5 Patching Workflow
+theme: clean
+lang: en
+legend: true
+phases:
+  - id: phase_preflight
+    title: "Phase 1: Pure-Go Preflight and Syntax Rewriting"
+    subtitle: "Run diagnostics, prefs overrides, and multiline checks before COM"
+    color: slate
+    nodes:
+      - type: start
+        id: start
+      - type: step
+        id: check_env
+        label: "Inspect Environment and Zombies"
+        sub: "Check MT_DIR, Desktop, headless PIDs"
+      - type: choice
+        id: route_input
+        label: "Which Formula Input Type?"
+        merge: true
+        branches:
+          - guard: "[MathML]"
+            nodes:
+              - type: step
+                id: pass_mathml
+                label: "Route Directly to MathML"
+                sub: "Preserve CJK text and native markup"
+                color: slate
+          - guard: "[Multiline LaTeX]"
+            nodes:
+              - type: step
+                id: rewrite_pile
+                label: "Rewrite 7 Pile Environments"
+                sub: "Emit single-column array with sentinel tokens"
+                color: teal
+          - guard: "[Single-Line LaTeX]"
+            nodes:
+              - type: step
+                id: prepare_tex
+                label: "Validate ASCII and Edit Prefs"
+                sub: "Override Latin font/size; preserve TextFE"
+                color: blue
+
+  - id: phase_compile
+    title: "Phase 2: CJK Roundtrip and MTEF v5 Binary Patching"
+    subtitle: "Invoke MT6.dll via thin Windows COM bridge and patch PILE records"
+    color: teal
+    nodes:
+      - type: decision
+        id: has_cjk
+        label: "Contains Non-ASCII / CJK Text?"
+        pass_guard: "[Yes]"
+        branch_guard: "[No]"
+        rail: right
+        rail_label: "Skip CJK roundtrip"
+        goto: embed_ole
+      - type: step
+        id: cjk_roundtrip
+        label: "Substitute Placeholders via MathML"
+        sub: "Split mtext spaces to mspace and restore CJK"
+        color: teal
+      - type: step
+        id: embed_ole
+        label: "Create OLE Object and Read MTEF Stream"
+        sub: "Word AddOLEObject + 64-bit MT6.dll pointer"
+        note:
+          side: right
+          text: "Minimal Windows COM bridge\npreserves 64-bit OLE stability"
+      - type: step
+        id: patch_mtef
+        label: "Patch MTEF v5 to Native PILE"
+        sub: "MATRIX to PILE, 0xEF00, strip TeX note"
+        color: blue
+        note:
+          side: left
+          text: "Pure-Go engine: 170.9 MB/s\n78.4% offline test coverage"
+
+  - id: phase_deliver
+    title: "Phase 3: Package Container and Clean Up Processes"
+    subtitle: "Deliver editable Equation.DSMT4 library and reclaim spawned Word"
+    color: charcoal
+    nodes:
+      - type: step
+        id: save_docx
+        label: "Save Library and Report Dimensions"
+        sub: "Write .docx / .doc with size & baseline"
+      - type: step
+        id: cleanup_pids
+        label: "Close COM and Reclaim Spawned Word"
+        sub: "Diff PID cleanup; keep user windows"
+        color: amber
+      - type: end
+        id: end

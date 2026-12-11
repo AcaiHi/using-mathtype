@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="808" viewBox="0 0 952 808">
+<rect x="0" y="0" width="952" height="808" fill="#FFFFFF"/>
+<title>using-mathtype 公式編譯與 MTEF v5 修補工作流程</title>
+
+<!-- Phase swimband fills -->
+<rect x="4" y="4" width="944" height="288.7" fill="#F8FAFC"/>
+<rect x="4" y="294.7" width="944" height="287.7" fill="#F0FDFA"/>
+<rect x="4" y="584.4" width="944" height="186" fill="#F8FAFC"/>
+<!-- Phase left accent bars -->
+<rect x="4" y="4" width="4" height="288.7" fill="#475569"/>
+<rect x="4" y="294.7" width="4" height="287.7" fill="#0D9488"/>
+<rect x="4" y="584.4" width="4" height="186" fill="#1E293B"/>
+<!-- Phase dividers -->
+<g stroke="#E2E8F0" stroke-width="1">
+<line x1="4" y1="293.7" x2="948" y2="293.7"/>
+<line x1="4" y1="583.4" x2="948" y2="583.4"/>
+<line x1="4" y1="771.4" x2="948" y2="771.4"/>
+</g>
+
+<!-- Control flow edges -->
+<path d="M486 36 V48" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M472 153.7 H204 Q196 153.7 196 161.7 V185.7" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M196 239.7 V257.7 Q196 265.7 204 265.7 H469" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M486 165.7 V185.7" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M486 239.7 V250.7" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M500 153.7 H768 Q776 153.7 776 161.7 V185.7" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M776 239.7 V257.7 Q776 265.7 768 265.7 H503" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M486 102 V135.7" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M486 274.7 V306.7" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M486 336.7 V358.7" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M486 412.7 V444.4" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M486 498.4 V510.4" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M486 564.4 V596.4" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M486 650.4 V662.4" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M486 716.4 V728.4" stroke="#334155" stroke-width="1.2" fill="none"/>
+<polygon points="486,54 482.5,47 489.5,47" fill="#334155"/>
+<polygon points="196,191.7 192.5,184.7 199.5,184.7" fill="#334155"/>
+<polygon points="475,265.7 468,262.2 468,269.2" fill="#334155"/>
+<polygon points="486,191.7 482.5,184.7 489.5,184.7" fill="#334155"/>
+<polygon points="486,256.7 482.5,249.7 489.5,249.7" fill="#334155"/>
+<polygon points="776,191.7 772.5,184.7 779.5,184.7" fill="#334155"/>
+<polygon points="497,265.7 504,262.2 504,269.2" fill="#334155"/>
+<polygon points="486,141.7 482.5,134.7 489.5,134.7" fill="#334155"/>
+<polygon points="486,312.7 482.5,305.7 489.5,305.7" fill="#334155"/>
+<polygon points="486,364.7 482.5,357.7 489.5,357.7" fill="#334155"/>
+<polygon points="486,450.4 482.5,443.4 489.5,443.4" fill="#334155"/>
+<polygon points="486,516.4 482.5,509.4 489.5,509.4" fill="#334155"/>
+<polygon points="486,602.4 482.5,595.4 489.5,595.4" fill="#334155"/>
+<polygon points="486,668.4 482.5,661.4 489.5,661.4" fill="#334155"/>
+<polygon points="486,734.4 482.5,727.4 489.5,727.4" fill="#334155"/>
+
+<!-- Side rails -->
+<path d="M500 324.7 H920 Q928 324.7 928 332.7 V426.4 Q928 434.4 920 434.4 H492.5" stroke="#2563EB" stroke-width="1.6" fill="none"/>
+<polygon points="486,434.4 493.5,430.6 493.5,438.2" fill="#2563EB"/>
+
+<!-- UML nodes -->
+<circle cx="486" cy="29" r="7" fill="#0F172A"/>
+<rect x="356" y="54" width="260" height="48" rx="7" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+<rect x="66" y="191.7" width="260" height="48" rx="7" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+<rect x="356" y="191.7" width="260" height="48" rx="7" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4"/>
+<rect x="646" y="191.7" width="260" height="48" rx="7" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4"/>
+<polygon points="486,141.7 500,153.7 486,165.7 472,153.7" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+<polygon points="486,312.7 500,324.7 486,336.7 472,324.7" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4"/>
+<rect x="356" y="364.7" width="260" height="48" rx="7" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4"/>
+<rect x="356" y="450.4" width="260" height="48" rx="7" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4"/>
+<rect x="356" y="516.4" width="260" height="48" rx="7" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4"/>
+<rect x="356" y="602.4" width="260" height="48" rx="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.4"/>
+<rect x="356" y="668.4" width="260" height="48" rx="7" fill="#FFFFFF" stroke="#D97706" stroke-width="1.4"/>
+<circle cx="486" cy="743.4" r="9" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.4"/>
+<circle cx="486" cy="743.4" r="5" fill="#0F172A"/>
+
+<!-- Merge nodes -->
+<polygon points="486,256.7 497,265.7 486,274.7 475,265.7" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+
+<!-- Step labels -->
+<text x="486" y="74" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="11" font-weight="bold" fill="#0F172A">執行環境與僵屍程序診斷</text>
+<text x="486" y="90" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9" fill="#64748B">自動偵測 MT_DIR、桌面目錄與無主視窗程序</text>
+<text x="196" y="211.7" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="11" font-weight="bold" fill="#0F172A">讀取並轉交 MathML 通道</text>
+<text x="196" y="227.7" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9" fill="#64748B">保留中文與完整標記結構</text>
+<text x="486" y="211.7" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="11" font-weight="bold" fill="#0F172A">改寫七種多行環境與哨兵</text>
+<text x="486" y="227.7" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9" fill="#64748B">轉單欄 array 並預檢對齊點與配對</text>
+<text x="776" y="211.7" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="11" font-weight="bold" fill="#0F172A">檢查非 ASCII 與字型設定</text>
+<text x="776" y="227.7" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9" fill="#64748B">覆寫西文字型與 Full 字級，保留 TextFE</text>
+<text x="486" y="384.7" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="11" font-weight="bold" fill="#0F172A">替換佔位字並轉譯為 MathML</text>
+<text x="486" y="400.7" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9" fill="#64748B">將 mtext 空白改寫為 mspace 並還原中文</text>
+<text x="486" y="470.4" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="11" font-weight="bold" fill="#0F172A">建立暫存物件並讀取 MTEF 位元組</text>
+<text x="486" y="486.4" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9" fill="#64748B">Word AddOLEObject + MT6.dll 寫入與萃取</text>
+<text x="486" y="536.4" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="11" font-weight="bold" fill="#0F172A">修補 MTEF v5 原生 PILE 與對齊標記</text>
+<text x="486" y="552.4" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9" fill="#64748B">單欄 MATRIX 轉 PILE、注入 0xEF00、清除快取註解</text>
+<text x="486" y="622.4" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="11" font-weight="bold" fill="#0F172A">儲存公式庫並量測寬高基線</text>
+<text x="486" y="638.4" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9" fill="#64748B">輸出 .docx / .doc 容器，一條公式一段</text>
+<text x="486" y="688.4" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="11" font-weight="bold" fill="#0F172A">關閉 COM 並清理新增 WINWORD</text>
+<text x="486" y="704.4" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9" fill="#64748B">差分 PID 回收防殘留，保留既有編輯視窗</text>
+
+<!-- Guard and branch labels -->
+<text x="496" y="133.7" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="10" fill="#0F172A">輸入屬於哪一種公式來源？</text>
+<text x="334" y="147.7" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9.5" fill="#0F172A">[MathML]</text>
+<text x="493" y="177.7" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9.5" fill="#0F172A">[多行 LaTeX]</text>
+<text x="638" y="147.7" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9.5" fill="#0F172A">[單行 LaTeX]</text>
+<text x="464" y="328.2" text-anchor="end" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="10" fill="#0F172A">是否含中文等非 ASCII 字元？</text>
+<text x="506" y="318.7" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9.5" fill="#0F172A">[否]</text>
+<text x="479" y="349.7" text-anchor="end" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9.5" fill="#0F172A">[是]</text>
+<text x="712" y="337.7" text-anchor="middle" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9.5" fill="#2563EB">純 ASCII 略過轉譯</text>
+
+<!-- Phase headers -->
+<text x="20" y="26" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="12" font-weight="bold" fill="#475569">階段一：環境預檢與純 Go 語法改寫</text>
+<text x="20" y="41" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="10" fill="#64748B">先以零依賴 Go 核心完成診斷、設定覆寫與多行環境預檢</text>
+<text x="20" y="316.7" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="12" font-weight="bold" fill="#0D9488">階段二：中文轉譯與 MTEF v5 二進位修補</text>
+<text x="20" y="331.7" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="10" fill="#64748B">透過 Windows 最小 COM 橋接呼叫 MT6.dll 並以原生 PILE 修補對齊</text>
+<text x="20" y="606.4" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="12" font-weight="bold" fill="#1E293B">階段三：封裝公式庫與程序安全收尾</text>
+<text x="20" y="621.4" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="10" fill="#64748B">產出雙擊可編輯 Equation.DSMT4 容器並精準清理新增程序</text>
+
+<!-- Callout notes -->
+<path d="M624 474.4 Q650 456.4 676 468.4" stroke="#0D9488" stroke-width="1" fill="none"/>
+<circle cx="624" cy="474.4" r="3.2" fill="#0D9488"/>
+<text x="682" y="471.4" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9.5" fill="#334155">保留最小 Windows COM 橋接</text>
+<text x="682" y="484.4" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9.5" fill="#334155">確保 64-bit OLE 指標穩定</text>
+<path d="M348 540.4 Q322 522.4 296 534.4" stroke="#2563EB" stroke-width="1" fill="none"/>
+<circle cx="348" cy="540.4" r="3.2" fill="#2563EB"/>
+<text x="290" y="537.4" text-anchor="end" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9.5" fill="#334155">純 Go 引擎 170.9 MB/s</text>
+<text x="290" y="550.4" text-anchor="end" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9.5" fill="#334155">78.4% 離線測試覆蓋率</text>
+
+<!-- Legend -->
+<circle cx="299.23" cy="790.4" r="5" fill="#0F172A"/>
+<circle cx="316.23" cy="790.4" r="6.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.2"/>
+<circle cx="316.23" cy="790.4" r="3.5" fill="#0F172A"/>
+<text x="330.23" y="793.9" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9.5" fill="#334155">初始／終止</text>
+<rect x="400.1" y="783.4" width="24" height="14" rx="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="430.1" y="793.9" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9.5" fill="#334155">活動節點</text>
+<polygon points="499,783.4 508,790.4 499,797.4 490,790.4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="514" y="793.9" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9.5" fill="#334155">決策／匯合</text>
+<line x1="583.88" y1="790.4" x2="605.38" y2="790.4" stroke="#2563EB" stroke-width="1.6"/>
+<polygon points="611.88,790.4 604.38,786.6 604.38,794.2" fill="#2563EB"/>
+<text x="617.88" y="793.9" font-family="'Microsoft JhengHei', 'Noto Sans TC', 'Segoe UI', sans-serif" font-size="9.5" fill="#334155">條件跳轉</text>
+</svg>

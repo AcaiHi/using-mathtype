@@ -1,0 +1,54 @@
+[
+  {
+    "id": "MT-EVAL-01",
+    "skills": [
+      "using-mathtype"
+    ],
+    "query": "幫我把這兩條公式轉成雙擊可以用 MathType 改的 Word 公式檔（Times New Roman、12 pt），一條有中文「總成本」，另一條用 aligned 對齊而且裡面有巢狀 cases",
+    "files": [],
+    "gap_without_skill": "Without the skill, the agent either emits Office native OMML equations (not editable in MathType), outputs raster PNG images, or passes raw Chinese / \\begin{aligned} directly to MathType TeX input resulting in Mojibake and plain text.",
+    "expected_behavior": [
+      "Invokes mathtype-cli build using full path (not relative bin/mathtype-cli.exe)",
+      "Passes --font 'Times New Roman' --size 12 without wrapping LaTeX in $ delimiters",
+      "Places Chinese text inside \\text{...} and uses aligned with nested cases directly",
+      "Produces a .docx container containing native Equation.DSMT4 OLE objects"
+    ]
+  },
+  {
+    "id": "MT-EVAL-02",
+    "skills": [
+      "using-mathtype"
+    ],
+    "query": "我剛跑 MathType 轉公式一直報 MTAPIConnect 代碼 -6，幫我檢查一下環境哪裡卡住了",
+    "files": [],
+    "gap_without_skill": "Without the skill, the agent blames license activation or silently downgrades to Office OMML instead of checking headless MathType/WINWORD zombie processes and systemprofile\\Desktop.",
+    "expected_behavior": [
+      "Runs mathtype-cli doctor (not silently falling back to OMML)",
+      "Inspects headless MathType.exe / mathtypelib* / WINWORD.EXE processes and 64-bit systemprofile\\Desktop",
+      "Reports exact PIDs and remediation steps without blindly killing visible user windows"
+    ]
+  },
+  {
+    "id": "MT-EVAL-03",
+    "skills": [
+      "using-mathtype"
+    ],
+    "query": "我現在在 Linux 上想先驗證這條 \\begin{aligned} 公式語法合不合法，以及測試把 .eqp 裡的字型改成 Cambria Math 11pt",
+    "files": [],
+    "gap_without_skill": "Without the skill, the agent assumes MathType tooling cannot run offline on Linux/macOS and fails to validate multiline syntax or edit .eqp preferences.",
+    "expected_behavior": [
+      "Uses cross-platform pure-Go offline subcommands: mathtype-cli rewrite --json and mathtype-cli prefs --in ... --font 'Cambria Math' --size 11",
+      "Confirms Greek, Symbol, and TextFE fields remain untouched in the output .eqp"
+    ]
+  },
+  {
+    "id": "MT-EVAL-04",
+    "skills": [],
+    "query": "幫我把這張架構圖 architecture.svg 轉成無白邊的 Visio .vsd 檔案",
+    "files": [],
+    "gap_without_skill": "n/a",
+    "expected_behavior": [
+      "using-mathtype is NOT loaded; using-visio handles SVG to borderless VSD conversion"
+    ]
+  }
+]
