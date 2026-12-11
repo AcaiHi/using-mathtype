@@ -8,12 +8,64 @@
   文件只是容器：使用者開啟後複製公式，貼到任何 Office 文件，貼上後仍是 MathType 物件。
 依賴：Windows、MathType 7、Word、64 位元 Python、comtypes。
 """
-import csv, ctypes, re, subprocess, sys, time
+import csv, ctypes, os, re, subprocess, sys, time
 from ctypes import c_short, c_int, c_void_p, c_wchar_p, c_char_p, POINTER, byref, create_string_buffer
 from pathlib import Path
 
-MT_DIR = Path(r"C:\Program Files (x86)\MathType")
-MT_DLL = MT_DIR / "System" / ("64" if ctypes.sizeof(c_void_p) == 8 else "32") / "MT6.dll"
+COMMON_MT_DIRS = (
+    Path(r"C:\Program Files (x86)\MathType"),
+    Path(r"C:\Program Files\MathType"),
+)
+
+
+def _mt_dir_from_registry():
+    """嘗試從 Windows 登錄檔推斷 MathType 安裝目錄。"""
+    if sys.platform != "win32":
+        return None
+    try:
+        import winreg
+    except ImportError:
+        return None
+    for root, subkey, valname in (
+        (winreg.HKEY_CLASSES_ROOT, r"Equation.DSMT4\protocol\StdFileEditing\server", ""),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Design Science\DSMT6\Directories", "AppDir"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Design Science\DSMT6\Directories", "AppDir"),
+    ):
+        try:
+            with winreg.OpenKey(root, subkey) as k:
+                raw = str(winreg.QueryValueEx(k, valname)[0]).strip().strip('"')
+                if not raw:
+                    continue
+                p = Path(raw)
+                cand = p.parent if p.suffix.lower() == ".exe" else p
+                if (cand / "MathType.exe").exists():
+                    return cand
+        except OSError:
+            continue
+    return None
+
+
+def detect_mt_dir():
+    """依序從 MATHTYPE_DIR 環境變數、Windows 登錄檔與常見安裝路徑偵測 MathType 目錄。"""
+    env_dir = os.environ.get("MATHTYPE_DIR", "").strip()
+    if env_dir:
+        return Path(env_dir)
+    reg_dir = _mt_dir_from_registry()
+    if reg_dir is not None:
+        return reg_dir
+    for cand in COMMON_MT_DIRS:
+        if (cand / "MathType.exe").exists():
+            return cand
+    return COMMON_MT_DIRS[0]
+
+
+def get_mt_dll(mt_dir=None):
+    base = Path(mt_dir) if mt_dir is not None else detect_mt_dir()
+    return base / "System" / ("64" if ctypes.sizeof(c_void_p) == 8 else "32") / "MT6.dll"
+
+
+MT_DIR = detect_mt_dir()
+MT_DLL = get_mt_dll(MT_DIR)
 MTLANG_TEX, MTLANG_MATHML, MTLANG_MTEF = 1, 2, 3   # MTSetEqnFromLangStr/Bytes 的語言：1 TeX、2 MathML、3 MTEF
 MTPRF_NEXT_EQN = 1         # MTSetMTPrefs：只套用在下一個新物件，不改使用者預設
 MTDIM_WIDTH, MTDIM_HEIGHT, MTDIM_BASELINE = 1, 2, 3   # MTGetLastDimension，單位 1/32 pt；基線是距物件底邊的距離
@@ -31,9 +83,11 @@ _SENTINEL_POOL = (
 )
 
 
-def load_dll():
-    if not MT_DLL.exists(): sys.exit(f"找不到 MathType SDK：{MT_DLL}")
-    d = ctypes.WinDLL(str(MT_DLL))
+def load_dll(mt_dir=None):
+    dll_path = get_mt_dll(mt_dir)
+    if not dll_path.exists():
+        sys.exit(f"找不到 MathType SDK：{dll_path}（可設定 MATHTYPE_DIR 環境變數指定安裝目錄）")
+    d = ctypes.WinDLL(str(dll_path))
     for name, args in [("MTAPIConnect", [c_short, c_int]),
                        ("MTSetEqnFromLangStr", [c_void_p, c_short, c_wchar_p, c_int]),
                        ("MTSetEqnFromLangBytes", [c_void_p, c_short, c_char_p, c_int]),
@@ -587,6 +641,50 @@ def parse_args(a):
     return out, texs, opts.get("font"), size, opts.get("prefs")
 
 
+def _visible_window_pids():
+    """回傳目前擁有可見頂層視窗的 PID 集合（僅 Windows）。"""
+    if sys.platform != "win32":
+        return set()
+    user32 = ctypes.windll.user32
+    pids = set()
+    WNDENUMPROC = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+
+    def cb(hwnd, _lparam):
+        if user32.IsWindowVisible(hwnd):
+            pid = ctypes.c_ulong(0)
+            user32.GetWindowThreadProcessId(hwnd, byref(pid))
+            if pid.value:
+                pids.add(int(pid.value))
+        return True
+
+    user32.EnumWindows(WNDENUMPROC(cb), 0)
+    return pids
+
+
+def find_headless_processes(prefixes=("mathtype", "mathtypelib", "winword")):
+    """偵測無可見主視窗的 MathType / WINWORD 背景程序，回傳 [(name, pid), ...]。"""
+    if sys.platform != "win32":
+        return []
+    try:
+        out = subprocess.check_output(
+            ["tasklist", "/FO", "CSV", "/NH"],
+            text=True, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except Exception:
+        return []
+    windowed = _visible_window_pids()
+    found = []
+    for row in csv.reader(out.splitlines()):
+        if len(row) < 2 or not row[1].isdigit():
+            continue
+        name, pid = row[0], int(row[1])
+        low = name.lower()
+        stem = low[:-4] if low.endswith(".exe") else low
+        if any(stem == p or stem.startswith(p) for p in prefixes) and pid not in windowed:
+            found.append((name, pid))
+    return found
+
+
 def _winword_pids():
     """回傳目前系統中所有 WINWORD.EXE 的 PID 集合。"""
     try:
@@ -603,6 +701,19 @@ def _winword_pids():
         return set()
 
 
+def _cleanup_new_winword(new_pids):
+    """僅針對本次執行新開啟且未正常退出的 WINWORD.EXE 執行清理。"""
+    if not new_pids:
+        return
+    time.sleep(1.0)
+    for pid in (new_pids & _winword_pids()):
+        subprocess.run(
+            ["taskkill", "/F", "/PID", str(pid)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+
+
 def build(out, texs, font=None, size=None, eqp=None, quiet=False):
     """產生容器文件；回傳失敗的條數。"""
     try:
@@ -610,7 +721,14 @@ def build(out, texs, font=None, size=None, eqp=None, quiet=False):
     except ImportError:
         sys.exit("需要 comtypes：pip install comtypes")
     dll = load_dll()
-    if dll.MTAPIConnect(1, 30) != 0: sys.exit("無法連線到 MathType")
+    rc = dll.MTAPIConnect(1, 30)
+    if rc != 0:
+        zombies = find_headless_processes(("mathtype", "mathtypelib"))
+        hint = ""
+        if zombies:
+            zstr = ", ".join(f"{n}(PID {p})" for n, p in zombies)
+            hint = f"；偵測到無主視窗殘留程序：{zstr}，請先清理後再試"
+        sys.exit(f"無法連線到 MathType（MTAPIConnect 代碼 {rc}{hint}）")
     wd = doc = None
     new_pids = set()
     failed = 0
@@ -643,14 +761,7 @@ def build(out, texs, font=None, size=None, eqp=None, quiet=False):
             except Exception: pass
         try: dll.MTAPIDisconnect()
         except Exception: pass
-        if new_pids:
-            time.sleep(1.0)
-            for pid in (new_pids & _winword_pids()):
-                subprocess.run(
-                    ["taskkill", "/F", "/PID", str(pid)],
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                )
+        _cleanup_new_winword(new_pids)
     if not quiet: print(f"-> {out}（{len(texs) - failed}/{len(texs)} 條成功）")
     return failed
 
