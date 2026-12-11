@@ -7,7 +7,55 @@ on:
     branches: [main]
 
 jobs:
-  python-check:
+  test:
+    name: Go Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache-dependency-path: src/go.mod
+
+      - name: Vet
+        working-directory: src
+        run: go vet ./...
+
+      - name: Test (race detector)
+        working-directory: src
+        run: go test -race -count=1 -v ./...
+
+  cross-build:
+    name: Cross-Compile Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache-dependency-path: src/go.mod
+
+      - name: Build for Linux, macOS, and Windows
+        working-directory: src
+        run: |
+          mkdir -p ../dist
+          GOOS=linux   GOARCH=amd64 go build -ldflags "-s -w -X main.version=ci" -o ../dist/mathtype-cli-linux-amd64 .
+          GOOS=darwin  GOARCH=arm64 go build -ldflags "-s -w -X main.version=ci" -o ../dist/mathtype-cli-darwin-arm64 .
+          GOOS=darwin  GOARCH=amd64 go build -ldflags "-s -w -X main.version=ci" -o ../dist/mathtype-cli-darwin-amd64 .
+          GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -X main.version=ci" -o ../dist/mathtype-cli-windows-amd64.exe .
+          ls -lh ../dist
+
+  python-bridge:
     name: Python Bridge Check (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -23,5 +71,5 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Compile Python scripts
+      - name: Compile Python bridge scripts
         run: python -m py_compile scripts/check_env.py scripts/tex_to_mathtype.py
