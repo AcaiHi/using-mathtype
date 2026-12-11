@@ -661,6 +661,16 @@ def _visible_window_pids():
     return pids
 
 
+def _matches_process_target(stem, targets):
+    for t in targets:
+        if t == "mathtypelib":
+            if stem.startswith("mathtypelib"):
+                return True
+        elif stem == t:
+            return True
+    return False
+
+
 def find_headless_processes(prefixes=("mathtype", "mathtypelib", "winword")):
     """偵測無可見主視窗的 MathType / WINWORD 背景程序，回傳 [(name, pid), ...]。"""
     if sys.platform != "win32":
@@ -673,14 +683,17 @@ def find_headless_processes(prefixes=("mathtype", "mathtypelib", "winword")):
     except Exception:
         return []
     windowed = _visible_window_pids()
+    self_pid = os.getpid()
     found = []
     for row in csv.reader(out.splitlines()):
         if len(row) < 2 or not row[1].isdigit():
             continue
         name, pid = row[0], int(row[1])
+        if pid == self_pid:
+            continue
         low = name.lower()
         stem = low[:-4] if low.endswith(".exe") else low
-        if any(stem == p or stem.startswith(p) for p in prefixes) and pid not in windowed:
+        if _matches_process_target(stem, prefixes) and pid not in windowed:
             found.append((name, pid))
     return found
 
