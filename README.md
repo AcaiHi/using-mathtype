@@ -123,7 +123,7 @@ mathtype-cli --version
 即使把 `.docx` 裡的 `word/embeddings/oleObject*.bin` 拆出來，Word 透過「插入 → 物件 → 由檔案建立」放回時仍會報「找不到伺服應用程式」，因為 MathType COM 伺服端不支援從獨立檔案建立。必須以 `.docx` / `.doc` 為容器。
 
 **MathType 安裝在非預設資料夾怎麼辦？**
-設定環境變數 `MATHTYPE_DIR`（例如 `D:\Tools\MathType`），`mathtype-cli` 與橋接腳本會優先採用，否則依序自動探測 Windows 登錄檔與常見 `Program Files` 路徑。
+設定環境變數 `MATHTYPE_DIR`（例如 `C:\Tools\MathType`），`mathtype-cli` 與橋接腳本會優先採用，否則依序自動探測 Windows 登錄檔與常見 `Program Files` 路徑。
 
 **公式裡有中文一直失敗？**
 請確認中文全部包在 `\text{...}` 內（例如 `\text{總成本} = c_1 + c_2`），不要把中文裸露在數學模式中；或改以 `<mml:math>...</mml:math>` MathML 直接輸入。
@@ -169,24 +169,22 @@ using-mathtype/
 - **離線語法預檢、MTEF v5 修補、`.eqp` 編輯**：支援 Windows / macOS / Linux，零執行期依賴。
 - **產生 Word `Equation.DSMT4` 公式庫**：需 64 位元 Windows 10/11、Microsoft Word 桌面版、MathType 7（含 `System\64\MT6.dll`）、64 位元 Python 3.10+ 與 `pip install comtypes`。
 
-### 方式一：從 GitHub Releases 下載預編譯執行檔（免安裝 Go）
+### 方式一：從 GitHub Releases 下載預編譯執行檔並放入 `PATH`（免安裝 Go）
 
-1. 下載此專案到你的 Agent Skill 目錄：
-   ```bash
-   git clone https://github.com/AcaiHi/using-mathtype.git ~/.claude/skills/using-mathtype
-   ```
-2. 前往 [GitHub Releases](https://github.com/AcaiHi/using-mathtype/releases) 下載對應平台的執行檔，放進 `bin/mathtype-cli`（Windows 為 `bin/mathtype-cli.exe`）。
+1. 前往 [GitHub Releases](https://github.com/AcaiHi/using-mathtype/releases) 下載對應平台的執行檔，重新命名為 `mathtype-cli`（Windows 為 `mathtype-cli.exe`），放至任一已加入 `PATH` 的目錄（例如 `%USERPROFILE%\bin` 或 `~/.local/bin`）。執行檔已透過 `//go:embed` 內嵌最小 Windows COM 橋接腳本，單檔即可獨立運作（亦支援 `--bridge-script` / `MATHTYPE_BRIDGE_DIR` 外部覆寫）。
+2. 如需同時作為 Agent Skill 使用，將本專案 clone 至你的 Agent 技能目錄即可。
 3. 在 Windows 執行一次環境檢查確認就緒：
    ```powershell
-   & "$HOME\.claude\skills\using-mathtype\bin\mathtype-cli.exe" doctor
+   mathtype-cli doctor
    ```
 
-### 方式二：從原始碼自行編譯（需 Go 1.24+）
+### 方式二：從原始碼自行編譯並安裝到 `PATH`（需 Go 1.24+）
 
 ```bash
-git clone https://github.com/AcaiHi/using-mathtype.git ~/.claude/skills/using-mathtype
-cd ~/.claude/skills/using-mathtype/src
-go build -ldflags "-s -w -X main.version=v1.0.0" -o ../bin/mathtype-cli.exe .   # macOS / Linux 省略 .exe
+git clone https://github.com/AcaiHi/using-mathtype.git
+cd using-mathtype/src
+# 安裝至 GOPATH/bin（確認 $(go env GOPATH)/bin 已加入 PATH）
+go build -ldflags "-s -w -X main.version=v1.0.1" -o "$(go env GOPATH)/bin/mathtype-cli" .   # Windows 請加上 .exe 副檔名
 
 # 選用：執行完整離線回歸測試與微基準測試
 go test -race -v ./...

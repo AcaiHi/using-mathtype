@@ -123,7 +123,7 @@ Document layout and target hosts vary widely. Decoupling equation compilation fr
 Even if you extract `word/embeddings/oleObject*.bin` from a `.docx`, Word fails with "server application not found" when inserting from file because MathType's COM server does not implement file-based object creation. A `.docx` / `.doc` container is required.
 
 **What if MathType is installed in a non-default directory?**
-Set the `MATHTYPE_DIR` environment variable (for example, `D:\Tools\MathType`). Otherwise `mathtype-cli` automatically checks Windows Registry keys and common `Program Files` paths.
+Set the `MATHTYPE_DIR` environment variable (for example, `C:\Tools\MathType`). Otherwise `mathtype-cli` automatically checks Windows Registry keys and common `Program Files` paths.
 
 **Why did my formula with Chinese characters fail?**
 All non-ASCII characters in LaTeX input must be placed inside `\text{...}` (e.g., `\text{總成本} = c_1 + c_2`), or supplied directly as MathML (`<mml:math>...</mml:math>`).
@@ -169,24 +169,22 @@ using-mathtype/
 - **Offline syntax preflight, MTEF v5 patching, `.eqp` editing**: Windows, macOS, or Linux — zero runtime dependencies.
 - **Building Word `Equation.DSMT4` libraries**: 64-bit Windows 10/11, Microsoft Word desktop, MathType 7 (`System\64\MT6.dll`), 64-bit Python 3.10+, and `pip install comtypes`.
 
-### Option 1: Prebuilt Binaries from GitHub Releases (No Go Required)
+### Option 1: Prebuilt Binaries from GitHub Releases into `PATH` (No Go Required)
 
-1. Clone this repository into your skills directory:
-   ```bash
-   git clone https://github.com/AcaiHi/using-mathtype.git ~/.claude/skills/using-mathtype
-   ```
-2. Download the matching binary from [GitHub Releases](https://github.com/AcaiHi/using-mathtype/releases) and place it at `bin/mathtype-cli` (`bin/mathtype-cli.exe` on Windows).
+1. Download the matching binary from [GitHub Releases](https://github.com/AcaiHi/using-mathtype/releases), rename it to `mathtype-cli` (`mathtype-cli.exe` on Windows), and place it in any directory on your `PATH` (for example `%USERPROFILE%\bin` or `~/.local/bin`). The single binary embeds the minimal Windows COM bridge scripts via `//go:embed` so it works standalone anywhere on `PATH` (while still supporting `--bridge-script` / `MATHTYPE_BRIDGE_DIR` overrides).
+2. To also install as an Agent Skill, clone this repository into your Agent skills directory.
 3. Run diagnostics on Windows to verify readiness:
    ```powershell
-   & "$HOME\.claude\skills\using-mathtype\bin\mathtype-cli.exe" doctor
+   mathtype-cli doctor
    ```
 
-### Option 2: Build from Source (Go 1.24+)
+### Option 2: Build from Source into `PATH` (Go 1.24+)
 
 ```bash
-git clone https://github.com/AcaiHi/using-mathtype.git ~/.claude/skills/using-mathtype
-cd ~/.claude/skills/using-mathtype/src
-go build -ldflags "-s -w -X main.version=v1.0.0" -o ../bin/mathtype-cli.exe .   # omit .exe on macOS/Linux
+git clone https://github.com/AcaiHi/using-mathtype.git
+cd using-mathtype/src
+# Install into GOPATH/bin (ensure $(go env GOPATH)/bin is on your PATH)
+go build -ldflags "-s -w -X main.version=v1.0.1" -o "$(go env GOPATH)/bin/mathtype-cli" .   # append .exe on Windows
 
 # Optional: run full offline race tests and benchmarks
 go test -race -v ./...

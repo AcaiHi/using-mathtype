@@ -73,3 +73,6 @@ jobs:
 
       - name: Compile Python bridge scripts
         run: python -m py_compile scripts/check_env.py scripts/tex_to_mathtype.py
+
+  hygiene:
+    uses: AcaiHi/skill-ci/.github/workflows/skill-hygiene.yml@v1

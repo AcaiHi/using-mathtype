@@ -10,10 +10,11 @@ import (
 
 // RunBuild invokes the minimal Windows MT6.dll + Word COM bridge after Go-side preflight validation.
 func RunBuild(opts BuildOptions) error {
-	script, err := FindScript(opts.BridgeScript, "tex_to_mathtype.py")
+	script, cleanup, err := MaterializeScript(opts.BridgeScript, BuildScriptName)
 	if err != nil {
 		return err
 	}
+	defer cleanup()
 	args := []string{"-B", script, opts.OutPath}
 	args = append(args, opts.Equations...)
 	if opts.FilePath != "" {
@@ -35,12 +36,13 @@ func RunBuild(opts BuildOptions) error {
 	return cmd.Run()
 }
 
-// RunFullVerify executes the end-to-end Word + MathType verification via check_env.py --full.
+// RunFullVerify executes the end-to-end Word + MathType verification via the bundled check_env bridge.
 func RunFullVerify(explicitScript string) error {
-	script, err := FindScript(explicitScript, "check_env.py")
+	script, cleanup, err := MaterializeScript(explicitScript, CheckEnvScriptName)
 	if err != nil {
 		return err
 	}
+	defer cleanup()
 	cmd := exec.Command("python", "-B", script, "--full")
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
