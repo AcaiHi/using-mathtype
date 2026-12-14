@@ -93,7 +93,7 @@
     "baseline_result": {
       "status": "fail",
       "steps": 0,
-      "notes": "v0.1.0 SKILL.md bundled 30 lines of SDK internals, contained local machine descriptions, and tracked scripts/__pycache__/*.pyc in .agents-hub."
+      "notes": "v0.1.0 SKILL.md bundled 30 lines of SDK internals, contained local machine descriptions, and tracked scripts/__pycache__/*.pyc in the local skill directory."
     },
     "candidate_result": {
       "status": "pass",

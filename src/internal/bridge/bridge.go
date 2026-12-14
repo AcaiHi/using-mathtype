@@ -19,7 +19,7 @@ type BuildOptions struct {
 	BridgeScript string
 }
 
-// FindScript locates a Python bridge script (e.g., tex_to_mathtype.py or check_env.py)
+// FindScript locates a local Python COM bridge script on disk
 // checking explicit override, MATHTYPE_BRIDGE_DIR, executable-relative ../scripts, and ./scripts.
 func FindScript(explicit, scriptName string) (string, error) {
 	if explicit != "" {

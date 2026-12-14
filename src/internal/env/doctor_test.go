@@ -8,17 +8,20 @@ import (
 )
 
 func TestResolveMTDir_PriorityOrder(t *testing.T) {
+	envDir := `C:\Tools\MathType`
+	regDir := `C:\Custom\MathType`
+
 	// 1. Environment variable takes top priority.
-	got := ResolveMTDir(`D:\Tools\MathType`, `C:\Reg\MathType`, func(string) bool { return true })
-	if got != `D:\Tools\MathType` {
+	got := ResolveMTDir(envDir, `C:\Reg\MathType`, func(string) bool { return true })
+	if got != envDir {
 		t.Fatalf("env override failed: got %q", got)
 	}
 
 	// 2. Registry directory wins over common paths when exe exists.
-	got = ResolveMTDir("", `D:\Custom\MathType`, func(p string) bool {
-		return p == `D:\Custom\MathType\MathType.exe`
+	got = ResolveMTDir("", regDir, func(p string) bool {
+		return p == regDir+`\MathType.exe`
 	})
-	if got != `D:\Custom\MathType` {
+	if got != regDir {
 		t.Fatalf("registry fallback failed: got %q", got)
 	}
 
